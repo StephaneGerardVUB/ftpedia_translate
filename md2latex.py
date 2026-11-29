@@ -200,7 +200,8 @@ class Converter:
             elif kind == "fn":
                 key = raw[2:-1]
                 definition = self.footnotes.get(key, "")
-                parts.append(r"\footnote{" + self.inline(definition) + "}")
+                parts.append(r"\protect\footnote{"
+                             + self.inline(definition) + "}")
             last = match.end()
         parts.append(escape_prose(text[last:]))
         return "".join(parts)

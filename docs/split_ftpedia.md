@@ -47,6 +47,7 @@ python3 split_ftpedia.py --pdf ftpedia-2026-1.pdf --translate --to en
 | `--translate` | désactivé | Produit les traductions. |
 | `--translate-only` | désactivé | Traduit les `.md` existants sans refaire PDF/images. |
 | `--engine` | `azure` | `azure`, `deepl`, `argos`, `libre`. |
+| `--from` | `de` | Langue source ; `auto` la détecte pour chaque document (allemand ou anglais). |
 | `--to` | `fr` | Langue cible. |
 | `--force-translate` | désactivé | Retraduit même si le fichier existe. |
 | `--azure-params` | aucun | Fichier de paramètres Azure optionnel (`endpoint`, `location`, `to_lang`). |
@@ -128,9 +129,9 @@ Certaines pages composent le texte autour du **contour** d'un modèle (le texte
 est dessiné par-dessus le fond blanc de l'image, avec un retrait qui suit la
 silhouette). L'extracteur détecte ces pages et émet un bloc particulier.
 
-- **Détection** : figure dont le bord gauche est sur la marge et qui recouvre
-  au moins 10 % d'un bloc de texte. Seules les figures à gauche sont traitées
-  pour l'instant.
+- **Détection** : figure dont le bord gauche est sur la marge, située en haut de
+  la zone de texte, et qui recouvre au moins 10 % d'un bloc de texte. Seules
+  les figures à gauche et en haut sont traitées pour l'instant.
 - **Texte** : tous les blocs de texte de la zone sont fusionnés en un seul
   paragraphe (les titres sont laissés dans le flux, en gras).
 - **Profil** : pour chaque ligne, on interpole la position `x` des lignes
@@ -207,6 +208,8 @@ silhouette). L'extracteur détecte ces pages et émet un bloc particulier.
 ### Traduction
 
 - Moteurs : `azure`, `deepl`, `argos` (hors-ligne), `libre`.
+- `--from auto` détecte la langue source de chaque document (allemand ou
+  anglais) par un jeu de mots fréquents ; sinon `--from` impose la langue.
 - DeepL : plusieurs fichiers de clé possibles ; bascule automatique si une clé
   est épuisée (`456`), invalide (`401`/`403`) ; endpoint `api-free` si la clé
   finit par `:fx`.

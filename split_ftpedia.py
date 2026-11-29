@@ -403,6 +403,8 @@ def is_flow_figure(figure: dict, blocks: list[dict], left: float) -> bool:
     rect = figure["rect"]
     if rect.x0 > left + 12:
         return False
+    if rect.y0 > 130:  # only figures at the top of the text area (prototype)
+        return False
     for block in blocks:
         if block["type"] != 0:
             continue
@@ -1806,14 +1808,19 @@ def _read_azure_params(params_file: str) -> dict:
 
 def build_translation_config(engine: str, azure_params: str = "",
                              azure_key: str = "", *, to_lang: str | None = None,
+                             from_lang: str | None = "de",
                              deepl_key_file: str = "deeplkey.txt",
                              deepl_key_files: list[str] | None = None,
                              libre_url: str | None = None,
                              libre_key_file: str | None = None) -> dict:
     """Build the settings for the requested translation engine."""
     engine = engine.lower()
-    config: dict = {"_engine": engine, "from_lang": "de",
+    auto = (from_lang or "de").lower() == "auto"
+    config: dict = {"_engine": engine,
+                    "from_lang": None if auto else (from_lang or "de"),
                     "to_lang": to_lang or "fr"}
+    if auto:
+        config["_auto_lang"] = True
     if engine == "azure":
         config["endpoint"] = AZURE_ENDPOINT
         config["location"] = AZURE_LOCATION
@@ -1858,8 +1865,9 @@ def build_translation_config(engine: str, azure_params: str = "",
 def _azure_translate(batch: list[str], config: dict) -> list[str]:
     global _last_request
     url = config["endpoint"].rstrip("/") + "/translate"
-    params = {"api-version": "3.0", "from": config.get("from_lang", "de"),
-              "to": config.get("to_lang", "fr")}
+    params = {"api-version": "3.0", "to": config.get("to_lang", "fr")}
+    if config.get("from_lang"):
+        params["from"] = config["from_lang"]
     headers = {"Ocp-Apim-Subscription-Key": config["_key"],
                "Content-Type": "application/json"}
     if config.get("location"):
@@ -1952,8 +1960,10 @@ def _deepl_translate(batch: list[str], config: dict) -> list[str]:
 
 def _libre_translate(batch: list[str], config: dict) -> list[str]:
     global _last_request
-    body = {"q": list(batch), "source": config.get("from_lang", "de"),
-            "target": config.get("to_lang", "fr"), "format": "text"}
+    body = {"q": list(batch), "target": config.get("to_lang", "fr"),
+            "format": "text"}
+    if config.get("from_lang"):
+        body["source"] = config["from_lang"]
     if config.get("_key"):
         body["api_key"] = config["_key"]
 
@@ -1981,7 +1991,8 @@ def _libre_translate(batch: list[str], config: dict) -> list[str]:
 
 def _argos_translate(batch: list[str], config: dict) -> list[str]:
     import argostranslate.translate as argos
-    source, target = config.get("from_lang", "de"), config.get("to_lang", "fr")
+    source = config.get("from_lang") or "de"
+    target = config.get("to_lang", "fr")
     return [argos.translate(text, source, target) for text in batch]
 
 
@@ -2202,6 +2213,26 @@ def translate_math_lines(lines: list[str], config: dict) -> None:
         lines[index] = "".join(pieces)
 
 
+GERMAN_WORDS = {
+    "der", "die", "das", "und", "ist", "mit", "von", "den", "sich", "auf",
+    "für", "ein", "eine", "einen", "zu", "im", "dem", "nicht", "auch", "als",
+    "bei", "wird", "werden", "kann", "man", "dass", "aus", "nach", "wie",
+}
+ENGLISH_WORDS = {
+    "the", "and", "is", "with", "of", "to", "for", "that", "this", "are",
+    "was", "were", "be", "by", "on", "in", "it", "as", "at", "from", "an",
+    "which", "can", "not", "has", "have", "will", "or", "we", "they",
+}
+
+
+def detect_source_language(text: str) -> str:
+    """Return ``en`` or ``de`` for a Markdown document (simple heuristic)."""
+    words = re.findall(r"[A-Za-zÄÖÜäöüß]+", text.lower())
+    german = sum(1 for word in words if word in GERMAN_WORDS)
+    english = sum(1 for word in words if word in ENGLISH_WORDS)
+    return "en" if english > german * 1.2 else "de"
+
+
 def translate_markdown(md_path: str, config: dict, force: bool = False) -> str:
     """Write a translated copy of ``md_path`` next to it.
 
@@ -2217,6 +2248,10 @@ def translate_markdown(md_path: str, config: dict, force: bool = False) -> str:
 
     with open(md_path, encoding="utf-8") as handle:
         lines = handle.read().split("\n")
+
+    if config.get("_auto_lang"):
+        config = dict(config)
+        config["from_lang"] = detect_source_language("\n".join(lines))
 
     # Each unit is (line index, [segments]); a segment is one of
     # ("lit", text), ("tr", text) or ("link", anchor, url).
@@ -2423,6 +2458,9 @@ def main(argv: list[str] | None = None) -> int:
                         help="translation engine (default: azure)")
     parser.add_argument("--to", default=None,
                         help="target language for --translate (default: de->fr)")
+    parser.add_argument("--from", dest="from_lang", default="de",
+                        help="source language (default: de; 'auto' detects it "
+                             "for each document)")
     parser.add_argument("--force-translate", action="store_true",
                         help="re-translate even if the output file already exists")
     parser.add_argument("--azure-params", default=None,
@@ -2445,6 +2483,7 @@ def main(argv: list[str] | None = None) -> int:
         try:
             trans_config = build_translation_config(
                 args.engine, args.azure_params, args.azure_key, to_lang=args.to,
+                from_lang=args.from_lang,
                 deepl_key_files=args.deepl_key, libre_url=args.libre_url,
                 libre_key_file=args.libre_key)
         except (FileNotFoundError, ValueError) as error:

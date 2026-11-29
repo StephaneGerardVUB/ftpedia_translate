@@ -62,7 +62,8 @@ output/<magazine>/
 - Métadonnées catégorie/auteur (lignes `**Kategorie:**`, `**Autor:**`).
 - Titre : appariement robuste TOC/PDF (`title_key`).
 - Traduction : `--translate --engine {azure,deepl,argos,libre}` ;
-  DeepL multi-clés ; protection de la syntaxe Markdown ; quota géré.
+  DeepL multi-clés ; protection de la syntaxe Markdown ; quota géré ;
+  `--from auto` détecte la langue source de chaque document (de/en).
 - `--translate-only` : traduire les `.md` existants sans refaire PDF/images.
 
 Commandes utiles :
@@ -115,9 +116,9 @@ python3 md2latex.py --magazine ftpedia-2025-2 --limit 3 --no-fr
 
 ## État actuel
 
-- 11 numéros extraits (PDF par article, `.md`, `.fr.md`, images) :
-  2024-1 (13), 2024-2 (13), 2024-3 (9), 2024-4 (12), 2025-1 (9), 2025-2 (9),
-  2025-3 (6), 2025-4 (18), 2026-1 (11), 2026-2 (10), 2026-3 (6).
+- 12 numéros extraits (PDF par article, `.md`, `.fr.md`, images) :
+  2023-4 (10), 2024-1 (13), 2024-2 (13), 2024-3 (9), 2024-4 (12), 2025-1 (9),
+  2025-2 (9), 2025-3 (6), 2025-4 (18), 2026-1 (11), 2026-2 (10), 2026-3 (6).
 - `md2latex.py` testé sur 3 articles (DE + FR) :
   - `2026-1/01` Sphero BB-8 (images, listes)
   - `2025-2/03` Schräge Drehscheibe (maths, `\tag`, racines)
@@ -133,7 +134,8 @@ python3 md2latex.py --magazine ftpedia-2025-2 --limit 3 --no-fr
 
 ## Limites connues
 
-- Texte au contour : seules les illustrations alignées à gauche sont traitées ;
+- Texte au contour : seules les illustrations alignées à gauche **et en haut**
+  de la page sont traitées ;
   les titres de section sont fusionnés en gras dans le paragraphe ; le texte
   peut être très étroit en bas du modèle. Les `.fr.md` devront être régénérés
   (extraction + `--translate-only`) quand le quota DeepL sera revenu.
