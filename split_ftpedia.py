@@ -1812,7 +1812,12 @@ def build_translation_config(engine: str, azure_params: str = "",
                              deepl_key_file: str = "deeplkey.txt",
                              deepl_key_files: list[str] | None = None,
                              libre_url: str | None = None,
-                             libre_key_file: str | None = None) -> dict:
+                             libre_key_file: str | None = None,
+                             ollama_url: str | None = None,
+                             ollama_model: str | None = None,
+                             ollama_ctx: int | None = None,
+                             ollama_timeout: int | None = None,
+                             ollama_num_predict: int | None = None) -> dict:
     """Build the settings for the requested translation engine."""
     engine = engine.lower()
     auto = (from_lang or "de").lower() == "auto"
@@ -1857,6 +1862,16 @@ def build_translation_config(engine: str, azure_params: str = "",
                              "(pip install argostranslate)") from error
         config["_max_items"], config["_max_chars"] = 100, 45000
         config["_label"] = "Argos Translate"
+    elif engine == "ollama":
+        config["endpoint"] = ollama_url or "http://127.0.0.1:11434"
+        config["model"] = ollama_model or "mistral-small3.1:24b"
+        config["ctx"] = ollama_ctx or 24576
+        config["timeout"] = ollama_timeout or 1800
+        config["num_predict"] = ollama_num_predict or 12000
+        config["temperature"] = 0.2
+        config["_max_items"], config["_max_chars"] = 1, 10**9
+        config["_label"] = f"Ollama {config['model']}"
+        config["_document_mode"] = True
     else:
         raise ValueError(f"unknown translation engine: {engine}")
     return config
@@ -1996,9 +2011,271 @@ def _argos_translate(batch: list[str], config: dict) -> list[str]:
     return [argos.translate(text, source, target) for text in batch]
 
 
+# ---------------------------------------------------------------------------
+# Ollama (local model) — whole-document translation
+# ---------------------------------------------------------------------------
+OLLAMA_GLOSSARY = (
+    "Baustein → brique ; Grundbaustein → brique de base ; Baukasten → kit de "
+    "construction ; Getriebe → transmission ; Zahnrad → roue dentée ; Ritzel → "
+    "pignon ; Achse → axe ; Welle → arbre ; Lager → palier ; Widerstand → "
+    "résistance ; Spannung → tension ; Stromstärke → intensité"
+)
+
+OLLAMA_RULES = """- Traduis le document ENTIER et fidèlement. Ne résume pas, n'ajoute rien, ne commente pas, ne mets ni préambule ni conclusion.
+- Conserve exactement la structure Markdown : titres (#, ##), listes, gras/italique, citations (>), tableaux, lignes vides.
+- Recopie les jetons de protection @@…@@ tels quels, au même endroit, sans les traduire ni les modifier.
+- Conserve les unités, les nombres, les formules, les références de pièces (ex. 038, 1000-0) et les noms propres.
+- « Abb. » → « Fig. » ; « Bild » → « figure » ; « Tabelle » → « tableau ».
+- Vouvoiement systématique. Registre technique soutenu, phrases naturelles en français.
+- Typographie française : espace avant : ; ! ? et à l'intérieur des guillemets « ».
+- Corrige les erreurs OCR évidentes (mots collés, caractères parasites) sans changer le sens.
+- Ne produis ni glossaire ni explication de termes : traduis uniquement le document."""
+
+OLLAMA_SYSTEM = {
+    "de": ("Tu es un traducteur technique professionnel allemand → français, "
+           "spécialisé dans les documents fischertechnik (revue ft:pedia).\n\n"
+           "Règles impératives :\n" + OLLAMA_RULES
+           + "\n\nTerminologie (à appliquer, sans l'expliquer) : " + OLLAMA_GLOSSARY + "."),
+    "en": ("Tu es un traducteur technique professionnel anglais → français, "
+           "spécialisé dans les documents fischertechnik (revue ft:pedia).\n\n"
+           "Règles impératives :\n" + OLLAMA_RULES
+           + "\n\nTerminologie (à appliquer, sans l'expliquer) : " + OLLAMA_GLOSSARY + "."),
+}
+
+OLLAMA_SEGMENT_SYSTEM = (
+    "Tu es un traducteur technique professionnel. Traduis en français le texte "
+    "fourni, sans commentaire ni préambule. Conserve les nombres, les unités et "
+    "les références. « Abb. » → « Fig. » ; « Tab. » → « Tableau ». Réponds "
+    "uniquement par la traduction."
+)
+
+OLLAMA_PREAMBLE_RE = re.compile(
+    r"^\s*(voici|ci-dessous|traduction)\b[^\n]*:\s*\n+", re.IGNORECASE)
+
+
+class _OllamaProtect:
+    """Replace fragile Markdown elements by stable ``@@K<n>@@`` tokens."""
+
+    PATTERNS = [
+        ("B", re.compile(r"```.*?```", re.S)),            # fenced code
+        ("M", re.compile(r"\$\$.*?\$\$", re.S)),          # display maths
+        ("H", re.compile(r"<!--.*?-->", re.S)),           # ftpedia directives
+        ("I", re.compile(r"!\[[^\]]*\]\([^)]+\)")),       # images
+        ("N", re.compile(r"\[\^\d+\]")),                  # footnotes
+        ("C", re.compile(r"`[^`\n]+`")),                  # inline code
+        ("U", re.compile(r"\]\(([^)\n]+)\)")),            # link URLs (group 1)
+    ]
+
+    def __init__(self):
+        self.saved: dict[str, str] = {}
+        self.count = 0
+
+    def add(self, value: str) -> str:
+        self.count += 1
+        token = f"@@K{self.count}@@"
+        self.saved[token] = value
+        return token
+
+    def __call__(self, text: str) -> str:
+        for kind, pattern in self.PATTERNS:
+            if kind == "U":
+                text = pattern.sub(
+                    lambda m: "](" + self.add(m.group(1)) + ")", text)
+            else:
+                text = pattern.sub(lambda m: self.add(m.group(0)), text)
+        return text
+
+    def restore(self, text: str) -> str:
+        for token, original in self.saved.items():
+            text = text.replace(token, original)
+        return text
+
+    def missing(self, text: str) -> list[str]:
+        return [token for token in self.saved if token not in text]
+
+
+def _ollama_generate(config: dict, prompt: str, system: str) -> dict:
+    payload = {
+        "model": config["model"],
+        "prompt": prompt,
+        "system": system,
+        "stream": False,
+        "options": {
+            "num_ctx": config.get("ctx", 24576),
+            "num_predict": config.get("num_predict", 12000),
+            "temperature": config.get("temperature", 0.2),
+            "top_p": 0.9,
+            "repeat_penalty": 1.05,
+        },
+    }
+    endpoint = config["endpoint"].rstrip("/") + "/api/generate"
+    response = requests.post(endpoint, json=payload,
+                             timeout=config.get("timeout", 1800))
+    if response.status_code != 200:
+        raise RuntimeError(
+            f"Ollama HTTP {response.status_code}: {response.text[:200]}")
+    _USAGE["requests"] += 1
+    _USAGE["characters"] += len(prompt)
+    return response.json()
+
+
+def _ollama_translate(batch: list[str], config: dict) -> list[str]:
+    """Translate short fragments (maths words, captions) one by one."""
+    system = config.get("_segment_system", OLLAMA_SEGMENT_SYSTEM)
+    results = []
+    for text in batch:
+        data = _ollama_generate(config, text, system)
+        out = data.get("response", "").strip()
+        if not out:
+            raise RuntimeError("Ollama returned an empty translation")
+        if "\n" not in text and "\n" in out:
+            out = out.split("\n", 1)[0].strip()
+        results.append(out)
+    return results
+
+
+OLLAMA_META_RE = re.compile(
+    r"^\*\*(Kategorie|Catégorie|Category|Autor|Auteur|Author)\s*:?\*\*\s*(.*)$")
+
+
+def _normalise_meta(line: str, source_meta: dict[str, str], lang: str) -> str:
+    """Normalise a translated metadata line and restore the author's name."""
+    match = OLLAMA_META_RE.match(line.strip())
+    if not match:
+        return line
+    kind = match.group(1)
+    value = match.group(2).strip().strip("*").strip()
+    if kind in ("Autor", "Auteur", "Author"):
+        value = source_meta.get("Autor", value)
+        return f"{meta_label('Autor', lang)} {value}".strip()
+    return f"{meta_label('Kategorie', lang)} {value}".strip()
+
+
+def _split_in_two(text: str) -> tuple[str, str]:
+    middle = len(text) // 2
+    cut = text.find("\n\n", middle)
+    if cut < 0:
+        cut = text.rfind("\n\n", 0, middle)
+    if cut < 0:
+        cut = middle
+    return text[:cut], text[cut:]
+
+
+def _split_sections(text: str, max_chars: int) -> list[str]:
+    parts = re.split(r"(?m)^(?=## )", text)
+    chunks, current = [], ""
+    for part in parts:
+        if len(current) + len(part) <= max_chars:
+            current += part
+            continue
+        if current:
+            chunks.append(current)
+        while len(part) > max_chars:
+            cut = part.rfind("\n\n", 0, max_chars)
+            if cut <= 0:
+                cut = max_chars
+            chunks.append(part[:cut])
+            part = part[cut:]
+        current = part
+    if current:
+        chunks.append(current)
+    return chunks
+
+
+def translate_markdown_ollama(md_path: str, config: dict,
+                              force: bool = False) -> str:
+    """Translate a whole Markdown document with a local Ollama model.
+
+    Fragile elements are replaced by ``@@K<n>@@`` tokens, the document is sent
+    as one prompt, and the tokens are restored afterwards. A missing token
+    triggers a reminder, then a split, then an explicit failure.
+    """
+    lang = config.get("to_lang", "fr")
+    out_path = md_path[:-3] + f".{lang}.md"
+    if os.path.isfile(out_path) and not force:
+        return out_path
+
+    with open(md_path, encoding="utf-8") as handle:
+        text = handle.read()
+
+    source = config.get("from_lang")
+    if config.get("_auto_lang"):
+        source = detect_source_language(text)
+    source = source or "de"
+    system = OLLAMA_SYSTEM.get(source, OLLAMA_SYSTEM["de"])
+
+    # The model translates the metadata lines along with the document; the
+    # author name is restored afterwards, and the labels are normalised.
+    source_meta: dict[str, str] = {}
+    for line in text.split("\n"):
+        match = META_RE.match(line.strip())
+        if match:
+            source_meta[match.group(1)] = match.group(2).strip()
+
+    protect = _OllamaProtect()
+    protected = protect(text)
+    max_chars = int(config.get("ctx", 24576) * 0.45 * 3.2)
+    chunks = (_split_sections(protected, max_chars)
+              if len(protected) > max_chars else [protected])
+
+    def generate(chunk: str, reminder: str = "") -> str:
+        data = _ollama_generate(config, chunk + reminder, system)
+        reason = data.get("done_reason")
+        if reason and reason != "stop":
+            raise RuntimeError(
+                f"incomplete generation (done_reason={reason}, "
+                f"eval_count={data.get('eval_count')})")
+        return data.get("response", "")
+
+    def generate_safe(chunk: str, depth: int = 0) -> str:
+        out = generate(chunk)
+        missing = protect.missing(out)
+        if not missing:
+            return out
+        if depth == 0:
+            print(f"      ... jetons perdus {missing[:3]}, rappel ciblé",
+                  file=sys.stderr)
+            out = generate(
+                chunk,
+                "\n\nRAPPEL: recopie EXACTEMENT ces jetons à leur emplacement "
+                "du texte source, sans les traduire ni les modifier : "
+                + ", ".join(missing))
+            if not protect.missing(out):
+                return out
+        if len(chunk) > 1500 and depth < 2:
+            left, right = _split_in_two(chunk)
+            print(f"      ... découpage du morceau en deux (profondeur {depth + 1})",
+                  file=sys.stderr)
+            return (generate_safe(left, depth + 1) + "\n\n"
+                    + generate_safe(right, depth + 1))
+        raise RuntimeError(
+            f"protected tokens lost: {protect.missing(out)[:5]}")
+
+    outputs = [generate_safe(chunk).strip() for chunk in chunks]
+    result = "\n\n".join(outputs)
+    result = protect.restore(result)
+    result = OLLAMA_PREAMBLE_RE.sub("", result).strip() + "\n"
+
+    result_lines = result.split("\n")
+    result_lines = [_normalise_meta(line, source_meta, lang)
+                    for line in result_lines]
+    translate_math_lines(result_lines, config)
+    for index, line in enumerate(result_lines):
+        flow = FLOW_LINE_RE.match(line.strip())
+        if flow and flow.group(2):
+            translated = translate_texts([flow.group(2)], config)[0]
+            result_lines[index] = flow.group(1) + translated + flow.group(3)
+    result = "\n".join(result_lines)
+
+    with open(out_path, "w", encoding="utf-8") as handle:
+        handle.write(result)
+    return out_path
+
+
 def _translate_batch(batch: list[str], config: dict) -> list[str]:
     engines = {"azure": _azure_translate, "deepl": _deepl_translate,
-               "libre": _libre_translate, "argos": _argos_translate}
+               "libre": _libre_translate, "argos": _argos_translate,
+               "ollama": _ollama_translate}
     return engines[config["_engine"]](batch, config)
 
 
@@ -2241,6 +2518,8 @@ def translate_markdown(md_path: str, config: dict, force: bool = False) -> str:
     link anchors and table cells are translated. An existing translation is
     reused unless ``force`` is set.
     """
+    if config.get("_engine") == "ollama" and config.get("_document_mode"):
+        return translate_markdown_ollama(md_path, config, force=force)
     lang = config.get("to_lang", "fr")
     out_path = md_path[:-3] + f".{lang}.md"
     if os.path.isfile(out_path) and not force:
@@ -2454,7 +2733,7 @@ def main(argv: list[str] | None = None) -> int:
                         help="only translate the existing German .md files "
                              "(no PDF/image regeneration)")
     parser.add_argument("--engine", default="azure",
-                        choices=["azure", "deepl", "argos", "libre"],
+                        choices=["azure", "deepl", "argos", "libre", "ollama"],
                         help="translation engine (default: azure)")
     parser.add_argument("--to", default=None,
                         help="target language for --translate (default: de->fr)")
@@ -2476,6 +2755,16 @@ def main(argv: list[str] | None = None) -> int:
                         help="LibreTranslate endpoint URL")
     parser.add_argument("--libre-key", default="librekey.txt",
                         help="file containing the LibreTranslate API key (optional)")
+    parser.add_argument("--ollama-url", default="http://127.0.0.1:11434",
+                        help="Ollama endpoint (default: local, e.g. via an SSH tunnel)")
+    parser.add_argument("--ollama-model", default="mistral-small3.1:24b",
+                        help="Ollama model name")
+    parser.add_argument("--ollama-ctx", type=int, default=24576,
+                        help="Ollama num_ctx (prompt + response)")
+    parser.add_argument("--ollama-timeout", type=int, default=1800,
+                        help="HTTP timeout per Ollama request, in seconds")
+    parser.add_argument("--ollama-num-predict", type=int, default=12000,
+                        help="maximum number of generated tokens")
     args = parser.parse_args(argv)
 
     trans_config = None
@@ -2485,7 +2774,10 @@ def main(argv: list[str] | None = None) -> int:
                 args.engine, args.azure_params, args.azure_key, to_lang=args.to,
                 from_lang=args.from_lang,
                 deepl_key_files=args.deepl_key, libre_url=args.libre_url,
-                libre_key_file=args.libre_key)
+                libre_key_file=args.libre_key,
+                ollama_url=args.ollama_url, ollama_model=args.ollama_model,
+                ollama_ctx=args.ollama_ctx, ollama_timeout=args.ollama_timeout,
+                ollama_num_predict=args.ollama_num_predict)
         except (FileNotFoundError, ValueError) as error:
             print(f"Translation disabled: {error}", file=sys.stderr)
             return 1

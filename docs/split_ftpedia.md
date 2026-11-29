@@ -55,6 +55,11 @@ python3 split_ftpedia.py --pdf ftpedia-2026-1.pdf --translate --to en
 | `--deepl-key` | `deeplkey.txt` | Un ou plusieurs fichiers de clé DeepL (bascule auto). |
 | `--libre-url` | aucun | Endpoint LibreTranslate. |
 | `--libre-key` | `librekey.txt` | Clé LibreTranslate (optionnelle). |
+| `--ollama-url` | `http://127.0.0.1:11434` | Endpoint Ollama (local ou tunnel SSH). |
+| `--ollama-model` | `mistral-small3.1:24b` | Modèle Ollama utilisé. |
+| `--ollama-ctx` | `24576` | Contexte (prompt + réponse). |
+| `--ollama-timeout` | `1800` | Délai HTTP maximal par requête (s). |
+| `--ollama-num-predict` | `12000` | Nombre maximal de tokens générés. |
 
 ## Structure de sortie
 
@@ -207,12 +212,24 @@ silhouette). L'extracteur détecte ces pages et émet un bloc particulier.
 
 ### Traduction
 
-- Moteurs : `azure`, `deepl`, `argos` (hors-ligne), `libre`.
+- Moteurs : `azure`, `deepl`, `argos` (hors-ligne), `libre`, `ollama`.
 - `--from auto` détecte la langue source de chaque document (allemand ou
   anglais) par un jeu de mots fréquents ; sinon `--from` impose la langue.
 - DeepL : plusieurs fichiers de clé possibles ; bascule automatique si une clé
   est épuisée (`456`), invalide (`401`/`403`) ; endpoint `api-free` si la clé
   finit par `:fx`.
+- `ollama` : traduction **document par document**, et non segment par segment.
+  Le `.md` entier est protégé (code, maths, images, notes, code inline, URLs,
+  directives `ftpedia-flow`), envoyé à `POST /api/generate` avec un prompt
+  système, puis restauré. Validation de `done_reason` et de la présence des
+  sentinelles `@@K<n>@@` ; en cas de perte, rappel ciblé puis découpage ;
+  au-delà, échec explicite. Aucune clé, aucun quota. Les métadonnées sont
+  laissées au modèle puis normalisées (`**Catégorie :**`, nom d'auteur
+  restauré) ; les légendes `ftpedia-flow` et les mots des formules sont
+  traduits en chaînes courtes. Garder le glossaire **court** : trop long, il
+  fait dériver le modèle.
+  Exemple : `ssh -fN m66` (tunnel) puis
+  `python3 split_ftpedia.py --translate-only --name ftpedia-2023-3 --engine ollama`.
 - La syntaxe Markdown est protégée : liens, gras/italique, tableaux, code,
   notes et formules ne sont pas altérés.
 - Le nom d'auteur n'est jamais traduit.

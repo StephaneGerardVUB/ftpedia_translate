@@ -61,9 +61,16 @@ output/<magazine>/
   clair des formules sont traduits et placés dans `\text{…}`.
 - Métadonnées catégorie/auteur (lignes `**Kategorie:**`, `**Autor:**`).
 - Titre : appariement robuste TOC/PDF (`title_key`).
-- Traduction : `--translate --engine {azure,deepl,argos,libre}` ;
+- Traduction : `--translate --engine {azure,deepl,argos,libre,ollama}` ;
   DeepL multi-clés ; protection de la syntaxe Markdown ; quota géré ;
   `--from auto` détecte la langue source de chaque document (de/en).
+- Moteur `ollama` (Mistral Small 3.1 24B local, mode **document**) :
+  `ssh -fN m66` puis `--engine ollama` ; sentinelles `@@K<n>@@`, prompt système,
+  validation/rappel/découpage ; métadonnées normalisées après traduction ;
+  légendes `ftpedia-flow` et mots des formules traduits en chaînes courtes.
+  Aucune clé, aucun quota. Validé sur 4 articles réels (structure identique,
+  zéro sentinelle). Garder le glossaire **court** : un long glossaire fait
+  dériver le modèle (essai/glossaire parasite).
 - `--translate-only` : traduire les `.md` existants sans refaire PDF/images.
 
 Commandes utiles :
