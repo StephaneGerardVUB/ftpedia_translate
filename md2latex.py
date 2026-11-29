@@ -70,7 +70,7 @@ MATH_SYMBOLS = {
     "≡": r"\equiv ", "∼": r"\sim ", "∝": r"\propto ",
     "∞": r"\infty ", "∑": r"\sum ", "∏": r"\prod ", "∫": r"\int ",
     "∂": r"\partial ", "∇": r"\nabla ", "√": r"\surd ", "න": r"\int ",
-    "ඨ": r"\sqrt ",
+    "ඨ": r"\sqrt ", "∗": r"\ast ",
     "→": r"\to ", "←": r"\leftarrow ", "↔": r"\leftrightarrow ",
     "⇒": r"\Rightarrow ", "⇐": r"\Leftarrow ", "⇔": r"\Leftrightarrow ",
     "∈": r"\in ", "∉": r"\notin ", "⊂": r"\subset ", "⊃": r"\supset ",    "⊆": r"\subseteq ", "⊇": r"\supseteq ", "∪": r"\cup ", "∩": r"\cap ",
@@ -149,6 +149,7 @@ TEXT_MATH = {
     "≠": r"$\neq$", "≈": r"$\approx$", "∞": r"$\infty$", "∑": r"$\sum$",
     "√": r"$\surd$", "∂": r"$\partial$", "→": r"$\to$", "⇒": r"$\Rightarrow$",
     "∀": r"$\forall$", "∃": r"$\exists$", "∪": r"$\cup$", "∩": r"$\cap$",
+    "∗": r"$\ast$", "\uf0fc": r"$\checkmark$",
 }
 
 
@@ -159,14 +160,26 @@ SUPERSCRIPT_CHARS = {
 }
 SUPERSCRIPT_RE = re.compile("[" + "".join(SUPERSCRIPT_CHARS) + "]+")
 
+SUBSCRIPT_CHARS = {
+    "₀": "0", "₁": "1", "₂": "2", "₃": "3", "₄": "4", "₅": "5",
+    "₆": "6", "₇": "7", "₈": "8", "₉": "9",
+    "₊": "+", "₋": "-", "₌": "=", "₍": "(", "₎": ")",
+    "ₐ": "a", "ₑ": "e", "ₒ": "o", "ₓ": "x", "ₕ": "h", "ₖ": "k",
+    "ₗ": "l", "ₘ": "m", "ₙ": "n", "ₚ": "p", "ₛ": "s", "ₜ": "t",
+}
+SUBSCRIPT_RE = re.compile("[" + "".join(SUBSCRIPT_CHARS) + "]+")
+
 
 def escape_prose(value: str) -> str:
     """Escape prose, setting symbols missing from the text font in maths mode."""
     value = normalize_math_glyphs(value)
     value = "".join(TEXT_MATH.get(ch) or TEXT_ESCAPES.get(ch, ch)
                     for ch in value)
-    return SUPERSCRIPT_RE.sub(
+    value = SUPERSCRIPT_RE.sub(
         lambda m: "$^{" + "".join(SUPERSCRIPT_CHARS[c] for c in m.group(0)) + "}$",
+        value)
+    return SUBSCRIPT_RE.sub(
+        lambda m: "$_{" + "".join(SUBSCRIPT_CHARS[c] for c in m.group(0)) + "}$",
         value)
 
 

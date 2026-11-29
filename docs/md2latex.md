@@ -135,8 +135,10 @@ Voir `docs/split_ftpedia.md` pour le format de la directive et
   apparaissent comme des caractères manquants dans le PDF.
 - Dans la **prose**, les symboles absents de la police de texte (`∈`, `≤`, `≈`,
   `→`…) sont composés en mode mathématique (`$\in$`, …).
-- Les **exposants Unicode** (`10⁻²`, `m²`, `3D.⁵`) sont convertis en
-  `$^{-2}$`, `$^{2}$` : Times New Roman n'a pas ces glyphes.
+- Les **exposants et indices Unicode** (`10⁻²`, `m²`, `CO₂`, `3D.⁵`) sont
+  convertis en `$^{-2}$`, `$^{2}$`, `$_{2}$` : Times New Roman n'a pas ces
+  glyphes. Le caractère de la zone privée `U+F0FC` (coche Symbol) devient
+  `$\checkmark$`.
 - La police mathématique reste celle de TeX (Computer Modern) pour l'instant.
 
 ## Langue
