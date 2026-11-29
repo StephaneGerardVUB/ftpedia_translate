@@ -70,6 +70,7 @@ MATH_SYMBOLS = {
     "≡": r"\equiv ", "∼": r"\sim ", "∝": r"\propto ",
     "∞": r"\infty ", "∑": r"\sum ", "∏": r"\prod ", "∫": r"\int ",
     "∂": r"\partial ", "∇": r"\nabla ", "√": r"\surd ", "න": r"\int ",
+    "ඨ": r"\sqrt ",
     "→": r"\to ", "←": r"\leftarrow ", "↔": r"\leftrightarrow ",
     "⇒": r"\Rightarrow ", "⇐": r"\Leftarrow ", "⇔": r"\Leftrightarrow ",
     "∈": r"\in ", "∉": r"\notin ", "⊂": r"\subset ", "⊃": r"\supset ",    "⊆": r"\subseteq ", "⊇": r"\supseteq ", "∪": r"\cup ", "∩": r"\cap ",
@@ -151,11 +152,22 @@ TEXT_MATH = {
 }
 
 
+SUPERSCRIPT_CHARS = {
+    "⁰": "0", "¹": "1", "²": "2", "³": "3", "⁴": "4", "⁵": "5",
+    "⁶": "6", "⁷": "7", "⁸": "8", "⁹": "9",
+    "⁻": "-", "⁺": "+", "⁼": "=", "⁽": "(", "⁾": ")", "ⁿ": "n", "ⁱ": "i",
+}
+SUPERSCRIPT_RE = re.compile("[" + "".join(SUPERSCRIPT_CHARS) + "]+")
+
+
 def escape_prose(value: str) -> str:
     """Escape prose, setting symbols missing from the text font in maths mode."""
     value = normalize_math_glyphs(value)
-    return "".join(TEXT_MATH.get(ch) or TEXT_ESCAPES.get(ch, ch)
-                   for ch in value)
+    value = "".join(TEXT_MATH.get(ch) or TEXT_ESCAPES.get(ch, ch)
+                    for ch in value)
+    return SUPERSCRIPT_RE.sub(
+        lambda m: "$^{" + "".join(SUPERSCRIPT_CHARS[c] for c in m.group(0)) + "}$",
+        value)
 
 
 def escape_text(value: str) -> str:
