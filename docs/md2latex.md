@@ -140,7 +140,10 @@ Voir `docs/split_ftpedia.md` pour le format de la directive et
   glyphes. Les caractères de la zone privée des polices Symbol/Wingdings sont
   traduits : `U+F0FC` (coche) → `$\checkmark$`, `U+F0A5` (infini) →
   `$\infty$`, `U+F050`/`U+F051` (flèches circulaires) →
-  `$\circlearrowleft$`/`$\circlearrowright$`.
+  `$\circlearrowleft$`/`$\circlearrowright$`. Les opérateurs logiques
+  (`∧`, `∨`, `⋀`, `⋁`) sont composés en `\wedge`, `\vee`, `\bigwedge`,
+  `\bigvee` ; une suite de glyphes `ത` après un motif mathématique est une
+  barre de négation, rendue par `$\overline{…}$`.
 - La police mathématique reste celle de TeX (Computer Modern) pour l'instant.
 
 ## Langue

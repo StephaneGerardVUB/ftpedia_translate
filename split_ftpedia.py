@@ -2109,14 +2109,24 @@ def _ollama_generate(config: dict, prompt: str, system: str) -> dict:
         },
     }
     endpoint = config["endpoint"].rstrip("/") + "/api/generate"
-    response = requests.post(endpoint, json=payload,
-                             timeout=config.get("timeout", 1800))
-    if response.status_code != 200:
-        raise RuntimeError(
-            f"Ollama HTTP {response.status_code}: {response.text[:200]}")
-    _USAGE["requests"] += 1
-    _USAGE["characters"] += len(prompt)
-    return response.json()
+    last_error = None
+    for attempt in range(5):
+        try:
+            response = requests.post(endpoint, json=payload,
+                                     timeout=config.get("timeout", 1800))
+        except (requests.ConnectionError, requests.Timeout) as error:
+            last_error = error
+            print(f"      ... connexion Ollama perdue ({attempt + 1}/5), "
+                  f"nouvel essai dans 5 s", file=sys.stderr)
+            time.sleep(5)
+            continue
+        if response.status_code != 200:
+            raise RuntimeError(
+                f"Ollama HTTP {response.status_code}: {response.text[:200]}")
+        _USAGE["requests"] += 1
+        _USAGE["characters"] += len(prompt)
+        return response.json()
+    raise RuntimeError(f"Ollama unreachable: {last_error}")
 
 
 def _ollama_translate(batch: list[str], config: dict) -> list[str]:

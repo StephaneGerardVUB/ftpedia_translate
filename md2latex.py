@@ -70,7 +70,7 @@ MATH_SYMBOLS = {
     "≡": r"\equiv ", "∼": r"\sim ", "∝": r"\propto ",
     "∞": r"\infty ", "∑": r"\sum ", "∏": r"\prod ", "∫": r"\int ",
     "∂": r"\partial ", "∇": r"\nabla ", "√": r"\surd ", "න": r"\int ",
-    "ඨ": r"\sqrt ", "∗": r"\ast ",
+    "ඨ": r"\sqrt ", "∗": r"\ast ", "⋀": r"\bigwedge ", "⋁": r"\bigvee ",
     "→": r"\to ", "←": r"\leftarrow ", "↔": r"\leftrightarrow ",
     "⇒": r"\Rightarrow ", "⇐": r"\Leftarrow ", "⇔": r"\Leftrightarrow ",
     "∈": r"\in ", "∉": r"\notin ", "⊂": r"\subset ", "⊃": r"\supset ",    "⊆": r"\subseteq ", "⊇": r"\supseteq ", "∪": r"\cup ", "∩": r"\cap ",
@@ -149,7 +149,8 @@ TEXT_MATH = {
     "≠": r"$\neq$", "≈": r"$\approx$", "∞": r"$\infty$", "∑": r"$\sum$",
     "√": r"$\surd$", "∂": r"$\partial$", "→": r"$\to$", "⇒": r"$\Rightarrow$",
     "∀": r"$\forall$", "∃": r"$\exists$", "∪": r"$\cup$", "∩": r"$\cap$",
-    "∗": r"$\ast$", "\uf0fc": r"$\checkmark$",
+    "∗": r"$\ast$", "∧": r"$\wedge$", "∨": r"$\vee$",
+    "⋀": r"$\bigwedge$", "⋁": r"$\bigvee$", "\uf0fc": r"$\checkmark$",
     "\uf0a5": r"$\infty$",
     "\uf050": r"$\circlearrowleft$", "\uf051": r"$\circlearrowright$",
 }
@@ -161,6 +162,9 @@ SUPERSCRIPT_CHARS = {
     "⁻": "-", "⁺": "+", "⁼": "=", "⁽": "(", "⁾": ")", "ⁿ": "n", "ⁱ": "i",
 }
 SUPERSCRIPT_RE = re.compile("[" + "".join(SUPERSCRIPT_CHARS) + "]+")
+
+# A maths token followed by a run of Malayalam "tha" glyphs is a negation bar.
+OVERLINE_RE = re.compile(r"([A-Za-z]+)\s*ത+")
 
 SUBSCRIPT_CHARS = {
     "₀": "0", "₁": "1", "₂": "2", "₃": "3", "₄": "4", "₅": "5",
@@ -180,9 +184,10 @@ def escape_prose(value: str) -> str:
     value = SUPERSCRIPT_RE.sub(
         lambda m: "$^{" + "".join(SUPERSCRIPT_CHARS[c] for c in m.group(0)) + "}$",
         value)
-    return SUBSCRIPT_RE.sub(
+    value = SUBSCRIPT_RE.sub(
         lambda m: "$_{" + "".join(SUBSCRIPT_CHARS[c] for c in m.group(0)) + "}$",
         value)
+    return OVERLINE_RE.sub(r"$\\overline{\1}$", value)
 
 
 def escape_text(value: str) -> str:
