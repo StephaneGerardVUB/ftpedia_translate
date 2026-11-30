@@ -137,8 +137,10 @@ Voir `docs/split_ftpedia.md` pour le format de la directive et
   `→`…) sont composés en mode mathématique (`$\in$`, …).
 - Les **exposants et indices Unicode** (`10⁻²`, `m²`, `CO₂`, `3D.⁵`) sont
   convertis en `$^{-2}$`, `$^{2}$`, `$_{2}$` : Times New Roman n'a pas ces
-  glyphes. Le caractère de la zone privée `U+F0FC` (coche Symbol) devient
-  `$\checkmark$`.
+  glyphes. Les caractères de la zone privée des polices Symbol/Wingdings sont
+  traduits : `U+F0FC` (coche) → `$\checkmark$`, `U+F0A5` (infini) →
+  `$\infty$`, `U+F050`/`U+F051` (flèches circulaires) →
+  `$\circlearrowleft$`/`$\circlearrowright$`.
 - La police mathématique reste celle de TeX (Computer Modern) pour l'instant.
 
 ## Langue

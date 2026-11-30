@@ -2227,9 +2227,13 @@ def translate_markdown_ollama(md_path: str, config: dict,
                 f"eval_count={data.get('eval_count')})")
         return data.get("response", "")
 
+    def chunk_missing(chunk: str, out: str) -> list[str]:
+        return [token for token in protect.saved
+                if token in chunk and token not in out]
+
     def generate_safe(chunk: str, depth: int = 0) -> str:
         out = generate(chunk)
-        missing = protect.missing(out)
+        missing = chunk_missing(chunk, out)
         if not missing:
             return out
         if depth == 0:
@@ -2240,7 +2244,7 @@ def translate_markdown_ollama(md_path: str, config: dict,
                 "\n\nRAPPEL: recopie EXACTEMENT ces jetons à leur emplacement "
                 "du texte source, sans les traduire ni les modifier : "
                 + ", ".join(missing))
-            if not protect.missing(out):
+            if not chunk_missing(chunk, out):
                 return out
         if len(chunk) > 1500 and depth < 2:
             left, right = _split_in_two(chunk)
@@ -2249,9 +2253,18 @@ def translate_markdown_ollama(md_path: str, config: dict,
             return (generate_safe(left, depth + 1) + "\n\n"
                     + generate_safe(right, depth + 1))
         raise RuntimeError(
-            f"protected tokens lost: {protect.missing(out)[:5]}")
+            f"protected tokens lost: {chunk_missing(chunk, out)[:5]}")
 
-    outputs = [generate_safe(chunk).strip() for chunk in chunks]
+    try:
+        outputs = [generate_safe(chunk).strip() for chunk in chunks]
+    except RuntimeError:
+        if len(chunks) > 1:
+            raise
+        small = _split_sections(protected, 6000)
+        if len(small) <= 1:
+            raise
+        print("      ... découpage forcé en petits morceaux", file=sys.stderr)
+        outputs = [generate_safe(chunk).strip() for chunk in small]
     result = "\n\n".join(outputs)
     result = protect.restore(result)
     result = OLLAMA_PREAMBLE_RE.sub("", result).strip() + "\n"

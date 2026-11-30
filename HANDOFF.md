@@ -70,7 +70,12 @@ output/<magazine>/
   légendes `ftpedia-flow` et mots des formules traduits en chaînes courtes.
   Aucune clé, aucun quota. Validé sur 4 articles réels (structure identique,
   zéro sentinelle). Garder le glossaire **court** : un long glossaire fait
-  dériver le modèle (essai/glossaire parasite).
+  dériver le modèle (essai/glossaire parasite). Sur `2023-1` (16 articles),
+  **13 ont été traduits par Mistral** en mode document ; 3 (07, 11, 15) ont dû
+  être retraduits avec DeepL (perte de jetons pour 07/11, structure altérée
+  pour 15). Le mode segments d'Ollama n'est **pas** utilisé en repli : trop
+  lent (une requête par segment) et il peut glisser des commentaires du modèle
+  dans la sortie.
 - `--translate-only` : traduire les `.md` existants sans refaire PDF/images.
 
 Commandes utiles :
@@ -123,10 +128,10 @@ python3 md2latex.py --magazine ftpedia-2025-2 --limit 3 --no-fr
 
 ## État actuel
 
-- 14 numéros extraits (PDF par article, `.md`, `.fr.md`, images) :
-  2023-2 (17), 2023-3 (13), 2023-4 (10), 2024-1 (13), 2024-2 (13), 2024-3 (9),
-  2024-4 (12), 2025-1 (9), 2025-2 (9), 2025-3 (6), 2025-4 (18), 2026-1 (11),
-  2026-2 (10), 2026-3 (6).
+- 15 numéros extraits (PDF par article, `.md`, `.fr.md`, images) :
+  2023-1 (16), 2023-2 (17), 2023-3 (13), 2023-4 (10), 2024-1 (13), 2024-2 (13),
+  2024-3 (9), 2024-4 (12), 2025-1 (9), 2025-2 (9), 2025-3 (6), 2025-4 (18),
+  2026-1 (11), 2026-2 (10), 2026-3 (6).
 - `md2latex.py` testé sur 3 articles (DE + FR) :
   - `2026-1/01` Sphero BB-8 (images, listes)
   - `2025-2/03` Schräge Drehscheibe (maths, `\tag`, racines)
