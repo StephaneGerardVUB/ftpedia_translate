@@ -44,7 +44,8 @@ output/<magazine>/
 
 ## split_ftpedia.py — fonctionnalités
 
-- Découpage via les signets de niveau 1 (`--min-page 4` par défaut).
+- Découpage via les signets de niveau 1 (`--min-page 4` par défaut) ; si le
+  PDF n'a aucun signet, la page imprimée « Inhalt » est analysée.
 - Ordre de lecture 2 colonnes ; recollage des paragraphes coupés par saut de
   page, changement de colonne, illustration ou écart vertical < 2 pt (texte
   qui suit le contour d'une image) ; fusion des gras/italiques coupés.
@@ -79,6 +80,10 @@ output/<magazine>/
   mode segments d'Ollama n'est **pas** utilisé en repli : trop lent (une
   requête par segment) et il peut glisser des commentaires du modèle dans la
   sortie. Une coupure SSH en cours de lot est désormais reprise (5 essais).
+  Sur `2022-3` (14 articles) : **10 par Mistral**, 4 retraduits avec DeepL
+  (08, 12, 13, 14 : lignes de tableau ou liens perdus). Ce numéro n'a **aucun
+  signet** : la table des matières est reconstruite depuis la page « Inhalt »
+  (titres + points de suite + numéro de page).
 - `--translate-only` : traduire les `.md` existants sans refaire PDF/images.
 
 Commandes utiles :
@@ -131,10 +136,10 @@ python3 md2latex.py --magazine ftpedia-2025-2 --limit 3 --no-fr
 
 ## État actuel
 
-- 16 numéros extraits (PDF par article, `.md`, `.fr.md`, images) :
-  2022-4 (12), 2023-1 (16), 2023-2 (17), 2023-3 (13), 2023-4 (10), 2024-1 (13),
-  2024-2 (13), 2024-3 (9), 2024-4 (12), 2025-1 (9), 2025-2 (9), 2025-3 (6),
-  2025-4 (18), 2026-1 (11), 2026-2 (10), 2026-3 (6).
+- 17 numéros extraits (PDF par article, `.md`, `.fr.md`, images) :
+  2022-3 (14), 2022-4 (12), 2023-1 (16), 2023-2 (17), 2023-3 (13), 2023-4 (10),
+  2024-1 (13), 2024-2 (13), 2024-3 (9), 2024-4 (12), 2025-1 (9), 2025-2 (9),
+  2025-3 (6), 2025-4 (18), 2026-1 (11), 2026-2 (10), 2026-3 (6).
 - `md2latex.py` testé sur 3 articles (DE + FR) :
   - `2026-1/01` Sphero BB-8 (images, listes)
   - `2025-2/03` Schräge Drehscheibe (maths, `\tag`, racines)

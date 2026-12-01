@@ -220,10 +220,54 @@ def merge_emphasis(text: str) -> str:
 # ---------------------------------------------------------------------------
 # Article detection / splitting
 # ---------------------------------------------------------------------------
+def parse_printed_toc(doc: fitz.Document) -> list[tuple[str, int]]:
+    """Parse the printed "Inhalt" page when the PDF has no bookmarks.
+
+    Entries look like ``Title .... 12``; a long title may wrap onto the next
+    line, with the dot leader and page number alone on the following line.
+    """
+    dot_line = re.compile(r"^(.*?)\s*\.{3,}\s*(\d{1,3})$")
+    for page_index in range(min(8, doc.page_count)):
+        text = doc[page_index].get_text()
+        if "Inhalt" not in text or text.count("...") < 3:
+            continue
+        entries: list[tuple[str, int]] = []
+        buffer = ""
+        for raw in text.splitlines():
+            line = raw.strip()
+            if not line:
+                continue
+            if line == "Termine":
+                break
+            if line in ("Inhalt", "ft:pedia") or line.startswith("Inhalt •"):
+                continue
+            if re.fullmatch(r"\d{1,3}", line):
+                continue
+            match = dot_line.match(line)
+            if match:
+                title = (buffer + " " + match.group(1)).strip()
+                title = re.sub(r"\s+", " ", title)
+                if title:
+                    entries.append((title, int(match.group(2))))
+                buffer = ""
+                continue
+            buffer = (buffer + " " + line).strip()
+        if entries:
+            return entries
+    return []
+
+
 def find_articles(doc: fitz.Document, min_page: int) -> list[dict]:
-    """Return one entry per top-level bookmark on/after ``min_page`` (1-based)."""
+    """Return one entry per top-level bookmark on/after ``min_page`` (1-based).
+
+    When the PDF has no level-1 bookmarks, fall back to the printed table of
+    contents on the "Inhalt" page.
+    """
+    toc = doc.get_toc()
+    if not any(level == 1 for level, _title, _page in toc):
+        toc = [(1, title, page) for title, page in parse_printed_toc(doc)]
     groups: list[dict] = []
-    for level, title, page in doc.get_toc():
+    for level, title, page in toc:
         if level != 1 or page < min_page:
             continue
         if groups and groups[-1]["start"] == page:

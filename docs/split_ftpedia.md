@@ -82,6 +82,9 @@ Les métadonnées des PDF d'articles sont renseignées :
 
 - Articles = entrées de niveau 1 de la table des matières, à partir de
   `--min-page`. Les entrées partageant une page sont regroupées.
+- Si le PDF **n'a aucun signet**, la table est reconstruite à partir de la page
+  imprimée « Inhalt » (titres + points de suite + numéro de page, y compris les
+  titres sur deux lignes).
 - Chaque PDF d'article va de sa page de début à la page précédant l'article
   suivant.
 

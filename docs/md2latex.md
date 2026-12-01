@@ -142,8 +142,9 @@ Voir `docs/split_ftpedia.md` pour le format de la directive et
   `$\infty$`, `U+F050`/`U+F051` (flèches circulaires) →
   `$\circlearrowleft$`/`$\circlearrowright$`. Les opérateurs logiques
   (`∧`, `∨`, `⋀`, `⋁`) sont composés en `\wedge`, `\vee`, `\bigwedge`,
-  `\bigvee` ; une suite de glyphes `ത` après un motif mathématique est une
-  barre de négation, rendue par `$\overline{…}$`.
+  `\bigvee` ; les grandes parenthèses `ቀ`/`ቁ` en `\left(`/`\right)`.
+  Les glyphes `ത`/`ഥ` sont des barres de négation, placées avant **ou** après
+  le motif mathématique, rendues par `$\overline{…}$`.
 - La police mathématique reste celle de TeX (Computer Modern) pour l'instant.
 
 ## Langue

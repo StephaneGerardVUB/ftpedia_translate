@@ -71,6 +71,7 @@ MATH_SYMBOLS = {
     "∞": r"\infty ", "∑": r"\sum ", "∏": r"\prod ", "∫": r"\int ",
     "∂": r"\partial ", "∇": r"\nabla ", "√": r"\surd ", "න": r"\int ",
     "ඨ": r"\sqrt ", "∗": r"\ast ", "⋀": r"\bigwedge ", "⋁": r"\bigvee ",
+    "ቀ": r"\left(", "ቁ": r"\right)",
     "→": r"\to ", "←": r"\leftarrow ", "↔": r"\leftrightarrow ",
     "⇒": r"\Rightarrow ", "⇐": r"\Leftarrow ", "⇔": r"\Leftrightarrow ",
     "∈": r"\in ", "∉": r"\notin ", "⊂": r"\subset ", "⊃": r"\supset ",    "⊆": r"\subseteq ", "⊇": r"\supseteq ", "∪": r"\cup ", "∩": r"\cap ",
@@ -163,8 +164,9 @@ SUPERSCRIPT_CHARS = {
 }
 SUPERSCRIPT_RE = re.compile("[" + "".join(SUPERSCRIPT_CHARS) + "]+")
 
-# A maths token followed by a run of Malayalam "tha" glyphs is a negation bar.
-OVERLINE_RE = re.compile(r"([A-Za-z]+)\s*ത+")
+# Malayalam "tha" glyphs are negation bars, printed before or after the token.
+OVERLINE_AFTER_RE = re.compile(r"([A-Za-z]+)\s*[തഥ]+")
+OVERLINE_BEFORE_RE = re.compile(r"[തഥ]+\s*([A-Za-z]+)")
 
 SUBSCRIPT_CHARS = {
     "₀": "0", "₁": "1", "₂": "2", "₃": "3", "₄": "4", "₅": "5",
@@ -187,7 +189,8 @@ def escape_prose(value: str) -> str:
     value = SUBSCRIPT_RE.sub(
         lambda m: "$_{" + "".join(SUBSCRIPT_CHARS[c] for c in m.group(0)) + "}$",
         value)
-    return OVERLINE_RE.sub(r"$\\overline{\1}$", value)
+    value = OVERLINE_AFTER_RE.sub(r"$\\overline{\1}$", value)
+    return OVERLINE_BEFORE_RE.sub(r"$\\overline{\1}$", value)
 
 
 def escape_text(value: str) -> str:
