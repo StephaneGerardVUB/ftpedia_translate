@@ -78,6 +78,8 @@ output/<magazine>/
   Historique : `2023-1` 13/16 par Mistral, `2022-4` 7/12, `2022-3` 10/14 —
   les articles récalcitrants (tableaux, liens dupliqués) sont désormais
   détectés et retraduits automatiquement, sans corruption silencieuse.
+  `2022-2` (16 articles) a été traité avec ce mode blocs + bascule ; parité
+  complète sur les 16 articles.
 - `--translate-only` : traduire les `.md` existants sans refaire PDF/images.
 
 Commandes utiles :
@@ -130,10 +132,10 @@ python3 md2latex.py --magazine ftpedia-2025-2 --limit 3 --no-fr
 
 ## État actuel
 
-- 17 numéros extraits (PDF par article, `.md`, `.fr.md`, images) :
-  2022-3 (14), 2022-4 (12), 2023-1 (16), 2023-2 (17), 2023-3 (13), 2023-4 (10),
-  2024-1 (13), 2024-2 (13), 2024-3 (9), 2024-4 (12), 2025-1 (9), 2025-2 (9),
-  2025-3 (6), 2025-4 (18), 2026-1 (11), 2026-2 (10), 2026-3 (6).
+- 18 numéros extraits (PDF par article, `.md`, `.fr.md`, images) :
+  2022-2 (16), 2022-3 (14), 2022-4 (12), 2023-1 (16), 2023-2 (17), 2023-3 (13),
+  2023-4 (10), 2024-1 (13), 2024-2 (13), 2024-3 (9), 2024-4 (12), 2025-1 (9),
+  2025-2 (9), 2025-3 (6), 2025-4 (18), 2026-1 (11), 2026-2 (10), 2026-3 (6).
 - `md2latex.py` testé sur 3 articles (DE + FR) :
   - `2026-1/01` Sphero BB-8 (images, listes)
   - `2025-2/03` Schräge Drehscheibe (maths, `\tag`, racines)

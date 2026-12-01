@@ -178,9 +178,14 @@ SUBSCRIPT_CHARS = {
 SUBSCRIPT_RE = re.compile("[" + "".join(SUBSCRIPT_CHARS) + "]+")
 
 
+TEXT_REPLACEMENTS = {"₰": "Pf."}  # German penny sign, absent from the font
+
+
 def escape_prose(value: str) -> str:
     """Escape prose, setting symbols missing from the text font in maths mode."""
     value = normalize_math_glyphs(value)
+    for source, replacement in TEXT_REPLACEMENTS.items():
+        value = value.replace(source, replacement)
     value = "".join(TEXT_MATH.get(ch) or TEXT_ESCAPES.get(ch, ch)
                     for ch in value)
     value = SUPERSCRIPT_RE.sub(

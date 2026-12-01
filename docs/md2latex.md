@@ -144,7 +144,8 @@ Voir `docs/split_ftpedia.md` pour le format de la directive et
   (`∧`, `∨`, `⋀`, `⋁`) sont composés en `\wedge`, `\vee`, `\bigwedge`,
   `\bigvee` ; les grandes parenthèses `ቀ`/`ቁ` en `\left(`/`\right)`.
   Les glyphes `ത`/`ഥ` sont des barres de négation, placées avant **ou** après
-  le motif mathématique, rendues par `$\overline{…}$`.
+  le motif mathématique, rendues par `$\overline{…}$`. Le symbole du pfennig
+  `₰` devient `Pf.`.
 - La police mathématique reste celle de TeX (Computer Modern) pour l'instant.
 
 ## Langue
