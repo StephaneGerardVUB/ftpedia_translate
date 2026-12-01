@@ -60,6 +60,8 @@ python3 split_ftpedia.py --pdf ftpedia-2026-1.pdf --translate --to en
 | `--ollama-ctx` | `24576` | Contexte (prompt + réponse). |
 | `--ollama-timeout` | `1800` | Délai HTTP maximal par requête (s). |
 | `--ollama-num-predict` | `12000` | Nombre maximal de tokens générés. |
+| `--ollama-block-chars` | `5000` | Taille approximative des blocs traduits. |
+| `--no-fallback` | désactivé | Ne pas basculer sur DeepL si Ollama échoue. |
 
 ## Structure de sortie
 
@@ -221,16 +223,20 @@ silhouette). L'extracteur détecte ces pages et émet un bloc particulier.
 - DeepL : plusieurs fichiers de clé possibles ; bascule automatique si une clé
   est épuisée (`456`), invalide (`401`/`403`) ; endpoint `api-free` si la clé
   finit par `:fx`.
-- `ollama` : traduction **document par document**, et non segment par segment.
-  Le `.md` entier est protégé (code, maths, images, notes, code inline, URLs,
-  directives `ftpedia-flow`), envoyé à `POST /api/generate` avec un prompt
-  système, puis restauré. Validation de `done_reason` et de la présence des
-  sentinelles `@@K<n>@@` ; en cas de perte, rappel ciblé puis découpage ;
-  au-delà, échec explicite. Aucune clé, aucun quota. Les métadonnées sont
-  laissées au modèle puis normalisées (`**Catégorie :**`, nom d'auteur
-  restauré) ; les légendes `ftpedia-flow` et les mots des formules sont
-  traduits en chaînes courtes. Garder le glossaire **court** : trop long, il
-  fait dériver le modèle.
+- `ollama` : traduction **par blocs de ~5 000 caractères** (et non segment par
+  segment). Le texte est protégé (code, maths, images, notes, code inline,
+  directives `ftpedia-flow`) ; les **URL de liens restent en clair** (elles
+  étaient la seule source de pertes de balises). Chaque bloc est envoyé à
+  `POST /api/generate` (température 0) puis validé :
+  - `done_reason` = `stop` ;
+  - toutes les sentinelles `@@K<n>@@` du bloc présentes ;
+  - toutes les URL du bloc présentes, à l'identique ;
+  - structure identique (liens, lignes de tableau, notes, titres).
+  En cas d'écart : rappel ciblé, puis découpage du bloc ; après échec, **bascule
+  automatique sur DeepL** (`--no-fallback` pour la désactiver). Validation
+  structurelle finale sur l'article entier ; aucune sortie corrompue n'est
+  écrite. Métadonnées normalisées après traduction ; légendes `ftpedia-flow` et
+  mots des formules traduits en chaînes courtes. Garder le glossaire **court**.
   Exemple : `ssh -fN m66` (tunnel) puis
   `python3 split_ftpedia.py --translate-only --name ftpedia-2023-3 --engine ollama`.
 - La syntaxe Markdown est protégée : liens, gras/italique, tableaux, code,

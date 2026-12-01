@@ -65,25 +65,19 @@ output/<magazine>/
 - Traduction : `--translate --engine {azure,deepl,argos,libre,ollama}` ;
   DeepL multi-clés ; protection de la syntaxe Markdown ; quota géré ;
   `--from auto` détecte la langue source de chaque document (de/en).
-- Moteur `ollama` (Mistral Small 3.1 24B local, mode **document**) :
-  `ssh -fN m66` puis `--engine ollama` ; sentinelles `@@K<n>@@`, prompt système,
-  validation/rappel/découpage ; métadonnées normalisées après traduction ;
-  légendes `ftpedia-flow` et mots des formules traduits en chaînes courtes.
-  Aucune clé, aucun quota. Validé sur 4 articles réels (structure identique,
-  zéro sentinelle). Garder le glossaire **court** : un long glossaire fait
-  dériver le modèle (essai/glossaire parasite). Sur `2023-1` (16 articles),
-  **13 ont été traduits par Mistral** en mode document ; 3 (07, 11, 15) ont dû
-  être retraduits avec DeepL (perte de jetons pour 07/11, structure altérée
-  pour 15). Sur `2022-4` (12 articles) : **7 par Mistral**, 5 retraduits avec
-  DeepL (03, 04, 08, 09 : emphase, liens ou lignes de tableau altérés ; 12 :
-  extrait après une coupure du tunnel et traduit directement par DeepL). Le
-  mode segments d'Ollama n'est **pas** utilisé en repli : trop lent (une
-  requête par segment) et il peut glisser des commentaires du modèle dans la
-  sortie. Une coupure SSH en cours de lot est désormais reprise (5 essais).
-  Sur `2022-3` (14 articles) : **10 par Mistral**, 4 retraduits avec DeepL
-  (08, 12, 13, 14 : lignes de tableau ou liens perdus). Ce numéro n'a **aucun
-  signet** : la table des matières est reconstruite depuis la page « Inhalt »
-  (titres + points de suite + numéro de page).
+- Moteur `ollama` (Mistral Small 3.1 24B local, mode **blocs**) :
+  `ssh -fN m66` puis `--engine ollama` ; traduction par blocs de ~5 000
+  caractères (`--ollama-block-chars`), température 0 ; sentinelles `@@K<n>@@`
+  pour code/maths/images/notes/directives ; **URL de liens laissées en clair**
+  puis validées. Chaque bloc est contrôlé (sentinelles, URL, structure :
+  liens/lignes de tableau/titres) ; rappel ciblé puis découpage. Après échec,
+  **bascule automatique sur DeepL** (`--no-fallback` pour la désactiver).
+  Métadonnées normalisées après traduction ; légendes `ftpedia-flow` et mots
+  des formules en chaînes courtes. Garder le glossaire **court**. Une coupure
+  SSH est reprise (5 essais).
+  Historique : `2023-1` 13/16 par Mistral, `2022-4` 7/12, `2022-3` 10/14 —
+  les articles récalcitrants (tableaux, liens dupliqués) sont désormais
+  détectés et retraduits automatiquement, sans corruption silencieuse.
 - `--translate-only` : traduire les `.md` existants sans refaire PDF/images.
 
 Commandes utiles :

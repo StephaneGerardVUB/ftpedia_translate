@@ -1861,7 +1861,8 @@ def build_translation_config(engine: str, azure_params: str = "",
                              ollama_model: str | None = None,
                              ollama_ctx: int | None = None,
                              ollama_timeout: int | None = None,
-                             ollama_num_predict: int | None = None) -> dict:
+                             ollama_num_predict: int | None = None,
+                             ollama_block_chars: int | None = None) -> dict:
     """Build the settings for the requested translation engine."""
     engine = engine.lower()
     auto = (from_lang or "de").lower() == "auto"
@@ -1912,7 +1913,8 @@ def build_translation_config(engine: str, azure_params: str = "",
         config["ctx"] = ollama_ctx or 24576
         config["timeout"] = ollama_timeout or 1800
         config["num_predict"] = ollama_num_predict or 12000
-        config["temperature"] = 0.2
+        config["_block_chars"] = ollama_block_chars or 5000
+        config["temperature"] = 0.0
         config["_max_items"], config["_max_chars"] = 1, 10**9
         config["_label"] = f"Ollama {config['model']}"
         config["_document_mode"] = True
@@ -2069,6 +2071,7 @@ OLLAMA_RULES = """- Traduis le document ENTIER et fidèlement. Ne résume pas, n
 - Conserve exactement la structure Markdown : titres (#, ##), listes, gras/italique, citations (>), tableaux, lignes vides.
 - Recopie les jetons de protection @@…@@ tels quels, au même endroit, sans les traduire ni les modifier.
 - Conserve les unités, les nombres, les formules, les références de pièces (ex. 038, 1000-0) et les noms propres.
+- Conserve les URL exactement, sans les modifier.
 - « Abb. » → « Fig. » ; « Bild » → « figure » ; « Tabelle » → « tableau ».
 - Vouvoiement systématique. Registre technique soutenu, phrases naturelles en français.
 - Typographie française : espace avant : ; ! ? et à l'intérieur des guillemets « ».
@@ -2100,6 +2103,9 @@ OLLAMA_PREAMBLE_RE = re.compile(
 class _OllamaProtect:
     """Replace fragile Markdown elements by stable ``@@K<n>@@`` tokens."""
 
+    # Text-link URLs are deliberately *not* tokenised: they were the only
+    # tokens the model used to drop, especially when two adjacent links point
+    # to the same URL. They stay in the text and are validated afterwards.
     PATTERNS = [
         ("B", re.compile(r"```.*?```", re.S)),            # fenced code
         ("M", re.compile(r"\$\$.*?\$\$", re.S)),          # display maths
@@ -2107,7 +2113,6 @@ class _OllamaProtect:
         ("I", re.compile(r"!\[[^\]]*\]\([^)]+\)")),       # images
         ("N", re.compile(r"\[\^\d+\]")),                  # footnotes
         ("C", re.compile(r"`[^`\n]+`")),                  # inline code
-        ("U", re.compile(r"\]\(([^)\n]+)\)")),            # link URLs (group 1)
     ]
 
     def __init__(self):
@@ -2121,12 +2126,8 @@ class _OllamaProtect:
         return token
 
     def __call__(self, text: str) -> str:
-        for kind, pattern in self.PATTERNS:
-            if kind == "U":
-                text = pattern.sub(
-                    lambda m: "](" + self.add(m.group(1)) + ")", text)
-            else:
-                text = pattern.sub(lambda m: self.add(m.group(0)), text)
+        for _kind, pattern in self.PATTERNS:
+            text = pattern.sub(lambda m: self.add(m.group(0)), text)
         return text
 
     def restore(self, text: str) -> str:
@@ -2215,6 +2216,17 @@ def _split_in_two(text: str) -> tuple[str, str]:
     return text[:cut], text[cut:]
 
 
+TOKEN_RE = re.compile(r"@@K\d+@@")
+
+
+def _safe_cut(text: str, cut: int) -> int:
+    """Move a cut that would fall inside a ``@@K<n>@@`` token."""
+    for match in TOKEN_RE.finditer(text, max(0, cut - 30), min(len(text), cut + 30)):
+        if match.start() < cut < match.end():
+            return match.start()
+    return cut
+
+
 def _split_sections(text: str, max_chars: int) -> list[str]:
     parts = re.split(r"(?m)^(?=## )", text)
     chunks, current = [], ""
@@ -2227,13 +2239,37 @@ def _split_sections(text: str, max_chars: int) -> list[str]:
         while len(part) > max_chars:
             cut = part.rfind("\n\n", 0, max_chars)
             if cut <= 0:
-                cut = max_chars
+                cut = _safe_cut(part, max_chars)
             chunks.append(part[:cut])
             part = part[cut:]
         current = part
     if current:
         chunks.append(current)
     return chunks
+
+
+URL_IN_TEXT_RE = re.compile(r"\]\(([^)\n]+)\)")
+
+
+def _url_list(text: str) -> list[str]:
+    return [match.group(1) for match in URL_IN_TEXT_RE.finditer(text)]
+
+
+def _url_missing(source: str, out: str) -> list[str]:
+    """URLs present in ``source`` but missing (or fewer) in ``out``."""
+    from collections import Counter
+    return list((Counter(_url_list(source)) - Counter(_url_list(out))).elements())
+
+
+def _structure_counts(text: str) -> dict[str, int]:
+    return {
+        "images": len(re.findall(r"!\[[^\]]*\]\([^)]*\)", text)),
+        "links": len(re.findall(r"(?<!!)\[[^\]]*\]\([^)]*\)", text)),
+        "tables": len(re.findall(r"^\|.*\|$", text, re.M)),
+        "notes": len(re.findall(r"\[\^\d+\]", text)),
+        "fences": len(re.findall(r"^```", text, re.M)),
+        "headings": len(re.findall(r"^#{2,6} ", text, re.M)),
+    }
 
 
 def translate_markdown_ollama(md_path: str, config: dict,
@@ -2268,9 +2304,9 @@ def translate_markdown_ollama(md_path: str, config: dict,
 
     protect = _OllamaProtect()
     protected = protect(text)
-    max_chars = int(config.get("ctx", 24576) * 0.45 * 3.2)
-    chunks = (_split_sections(protected, max_chars)
-              if len(protected) > max_chars else [protected])
+    block_chars = config.get("_block_chars", 5000)
+    chunks = (_split_sections(protected, block_chars)
+              if len(protected) > block_chars else [protected])
 
     def generate(chunk: str, reminder: str = "") -> str:
         data = _ollama_generate(config, chunk + reminder, system)
@@ -2281,24 +2317,37 @@ def translate_markdown_ollama(md_path: str, config: dict,
                 f"eval_count={data.get('eval_count')})")
         return data.get("response", "")
 
-    def chunk_missing(chunk: str, out: str) -> list[str]:
-        return [token for token in protect.saved
-                if token in chunk and token not in out]
+    def chunk_problems(chunk: str, out: str) -> tuple[list[str], list[str], dict]:
+        tokens = [token for token in protect.saved
+                  if token in chunk and token not in out]
+        urls = _url_missing(chunk, out)
+        source_counts, out_counts = _structure_counts(chunk), _structure_counts(out)
+        structure = {key: (source_counts[key], out_counts[key])
+                     for key in source_counts
+                     if source_counts[key] != out_counts[key]}
+        return tokens, urls, structure
 
     def generate_safe(chunk: str, depth: int = 0) -> str:
         out = generate(chunk)
-        missing = chunk_missing(chunk, out)
-        if not missing:
+        tokens, urls, structure = chunk_problems(chunk, out)
+        if not tokens and not urls and not structure:
             return out
         if depth == 0:
-            print(f"      ... jetons perdus {missing[:3]}, rappel ciblé",
-                  file=sys.stderr)
-            out = generate(
-                chunk,
-                "\n\nRAPPEL: recopie EXACTEMENT ces jetons à leur emplacement "
-                "du texte source, sans les traduire ni les modifier : "
-                + ", ".join(missing))
-            if not chunk_missing(chunk, out):
+            notes = []
+            if tokens:
+                notes.append("recopie EXACTEMENT ces jetons : "
+                             + ", ".join(tokens))
+            if urls:
+                notes.append("conserve EXACTEMENT ces URL, sans les modifier : "
+                             + ", ".join(urls[:8]))
+            if structure:
+                notes.append("conserve la structure Markdown, les liens et "
+                             "toutes les lignes de tableau")
+            print(f"      ... reprise ciblée ({len(tokens)} jeton(s), "
+                  f"{len(urls)} URL, structure {structure})", file=sys.stderr)
+            out = generate(chunk, "\n\nRAPPEL: " + " ; ".join(notes) + ".")
+            tokens, urls, structure = chunk_problems(chunk, out)
+            if not tokens and not urls and not structure:
                 return out
         if len(chunk) > 1500 and depth < 2:
             left, right = _split_in_two(chunk)
@@ -2307,14 +2356,13 @@ def translate_markdown_ollama(md_path: str, config: dict,
             return (generate_safe(left, depth + 1) + "\n\n"
                     + generate_safe(right, depth + 1))
         raise RuntimeError(
-            f"protected tokens lost: {chunk_missing(chunk, out)[:5]}")
+            f"bloc non conforme (jetons={tokens[:3]}, url={urls[:3]}, "
+            f"structure={structure})")
 
     try:
         outputs = [generate_safe(chunk).strip() for chunk in chunks]
     except RuntimeError:
-        if len(chunks) > 1:
-            raise
-        small = _split_sections(protected, 6000)
+        small = _split_sections(protected, max(1500, block_chars // 2))
         if len(small) <= 1:
             raise
         print("      ... découpage forcé en petits morceaux", file=sys.stderr)
@@ -2333,6 +2381,13 @@ def translate_markdown_ollama(md_path: str, config: dict,
             translated = translate_texts([flow.group(2)], config)[0]
             result_lines[index] = flow.group(1) + translated + flow.group(3)
     result = "\n".join(result_lines)
+
+    before = _structure_counts(text)
+    after = _structure_counts(result)
+    mismatches = {key: (before[key], after[key]) for key in before
+                  if before[key] != after[key]}
+    if mismatches:
+        raise RuntimeError(f"structure altérée: {mismatches}")
 
     with open(out_path, "w", encoding="utf-8") as handle:
         handle.write(result)
@@ -2586,7 +2641,15 @@ def translate_markdown(md_path: str, config: dict, force: bool = False) -> str:
     reused unless ``force`` is set.
     """
     if config.get("_engine") == "ollama" and config.get("_document_mode"):
-        return translate_markdown_ollama(md_path, config, force=force)
+        try:
+            return translate_markdown_ollama(md_path, config, force=force)
+        except RuntimeError as error:
+            fallback = config.get("_fallback")
+            if not fallback:
+                raise
+            print(f"      ... Mistral: {error}", file=sys.stderr)
+            print("      ... bascule automatique sur DeepL", file=sys.stderr)
+            return translate_markdown(md_path, fallback, force=force)
     lang = config.get("to_lang", "fr")
     out_path = md_path[:-3] + f".{lang}.md"
     if os.path.isfile(out_path) and not force:
@@ -2832,6 +2895,10 @@ def main(argv: list[str] | None = None) -> int:
                         help="HTTP timeout per Ollama request, in seconds")
     parser.add_argument("--ollama-num-predict", type=int, default=12000,
                         help="maximum number of generated tokens")
+    parser.add_argument("--ollama-block-chars", type=int, default=5000,
+                        help="translate in blocks of about this many characters")
+    parser.add_argument("--no-fallback", action="store_true",
+                        help="do not fall back to DeepL when Ollama output is invalid")
     args = parser.parse_args(argv)
 
     trans_config = None
@@ -2844,7 +2911,18 @@ def main(argv: list[str] | None = None) -> int:
                 libre_key_file=args.libre_key,
                 ollama_url=args.ollama_url, ollama_model=args.ollama_model,
                 ollama_ctx=args.ollama_ctx, ollama_timeout=args.ollama_timeout,
-                ollama_num_predict=args.ollama_num_predict)
+                ollama_num_predict=args.ollama_num_predict,
+                ollama_block_chars=args.ollama_block_chars)
+            if args.engine == "ollama" and not args.no_fallback:
+                key_files = [name for name in ("deeplkey.txt", "deeplkey1.txt")
+                             if os.path.isfile(name)]
+                if key_files:
+                    try:
+                        trans_config["_fallback"] = build_translation_config(
+                            "deepl", to_lang=args.to, from_lang=args.from_lang,
+                            deepl_key_files=key_files)
+                    except (FileNotFoundError, ValueError) as error:
+                        print(f"Fallback DeepL disabled: {error}", file=sys.stderr)
         except (FileNotFoundError, ValueError) as error:
             print(f"Translation disabled: {error}", file=sys.stderr)
             return 1
