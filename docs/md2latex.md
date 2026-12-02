@@ -139,8 +139,8 @@ Voir `docs/split_ftpedia.md` pour le format de la directive et
   convertis en `$^{-2}$`, `$^{2}$`, `$_{2}$` : Times New Roman n'a pas ces
   glyphes. Les caractères de la zone privée des polices Symbol/Wingdings sont
   traduits : `U+F0FC` (coche) → `$\checkmark$`, `U+F0A5` (infini) →
-  `$\infty$`, `U+F050`/`U+F051` (flèches circulaires) →
-  `$\circlearrowleft$`/`$\circlearrowright$`. Les opérateurs logiques
+  `$\infty$`, `U+F057` (oméga) → `$\Omega$`, `U+F050`/`U+F051` (flèches
+  circulaires) → `$\circlearrowleft$`/`$\circlearrowright$`. Les opérateurs logiques
   (`∧`, `∨`, `⋀`, `⋁`) sont composés en `\wedge`, `\vee`, `\bigwedge`,
   `\bigvee` ; les grandes parenthèses `ቀ`/`ቁ` en `\left(`/`\right)`.
   Les glyphes `ത`/`ഥ` sont des barres de négation, placées avant **ou** après
