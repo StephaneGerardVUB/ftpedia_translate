@@ -126,6 +126,8 @@ Voir `docs/split_ftpedia.md` pour le format de la directive et
   racines, exposants, `\tag{n}` sont conservés tels quels.
 - Les mots traduits à l'intérieur d'une formule sont déjà encadrés par
   `\text{…}` (voir `docs/split_ftpedia.md`).
+- Un `\left` sans `\right` (formule mal reconstruite) est complété par
+  `\right.` — et inversement — pour éviter une erreur LaTeX fatale.
 - Les symboles Unicode (lettres grecques, `∆`, `×`, `≈`, `→`, `°`…) sont
   convertis en commandes LaTeX : les polices mathématiques Computer Modern
   n'ont pas ces glyphes et le caractère disparaîtrait silencieusement.

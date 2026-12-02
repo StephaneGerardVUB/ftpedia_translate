@@ -135,7 +135,14 @@ def latex_math(text: str) -> str:
             continue
         out.append(MATH_SYMBOLS.get(text[index], text[index]))
         index += 1
-    return "".join(out)
+    result = "".join(out)
+    left = len(re.findall(r"\\left(?![a-zA-Z])", result))
+    right = len(re.findall(r"\\right(?![a-zA-Z])", result))
+    if left > right:
+        result += r" \right." * (left - right)
+    elif right > left:
+        result = r"\left. " * (right - left) + result
+    return result
 
 
 TEXT_ESCAPES = {
