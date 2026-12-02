@@ -71,7 +71,7 @@ MATH_SYMBOLS = {
     "∞": r"\infty ", "∑": r"\sum ", "∏": r"\prod ", "∫": r"\int ",
     "∂": r"\partial ", "∇": r"\nabla ", "√": r"\surd ", "න": r"\int ",
     "ඨ": r"\sqrt ", "∗": r"\ast ", "⋀": r"\bigwedge ", "⋁": r"\bigvee ",
-    "ቀ": r"\left(", "ቁ": r"\right)",
+    "ቀ": r"\left(", "ቁ": r"\right)", "൫": r"\left(", "൯": r"\right)",
     "→": r"\to ", "←": r"\leftarrow ", "↔": r"\leftrightarrow ",
     "⇒": r"\Rightarrow ", "⇐": r"\Leftarrow ", "⇔": r"\Leftrightarrow ",
     "∈": r"\in ", "∉": r"\notin ", "⊂": r"\subset ", "⊃": r"\supset ",    "⊆": r"\subseteq ", "⊇": r"\supseteq ", "∪": r"\cup ", "∩": r"\cap ",
@@ -150,7 +150,7 @@ TEXT_MATH = {
     "≠": r"$\neq$", "≈": r"$\approx$", "∞": r"$\infty$", "∑": r"$\sum$",
     "√": r"$\surd$", "∂": r"$\partial$", "→": r"$\to$", "⇒": r"$\Rightarrow$",
     "∀": r"$\forall$", "∃": r"$\exists$", "∪": r"$\cup$", "∩": r"$\cap$",
-    "\uf057": r"$\Omega$",
+    "\uf057": r"$\Omega$", "\uf0e0": r"$\rightarrow$",
     "∗": r"$\ast$", "∧": r"$\wedge$", "∨": r"$\vee$",
     "⋀": r"$\bigwedge$", "⋁": r"$\bigvee$", "\uf0fc": r"$\checkmark$",
     "\uf0a5": r"$\infty$",
@@ -179,7 +179,10 @@ SUBSCRIPT_CHARS = {
 SUBSCRIPT_RE = re.compile("[" + "".join(SUBSCRIPT_CHARS) + "]+")
 
 
-TEXT_REPLACEMENTS = {"₰": "Pf."}  # German penny sign, absent from the font
+TEXT_REPLACEMENTS = {
+    "₰": "Pf.",      # German penny sign, absent from the font
+    "\uf04a": ":-)",  # Wingdings smiley, no glyph in Times New Roman
+}
 
 
 def escape_prose(value: str) -> str:
