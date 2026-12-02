@@ -157,7 +157,7 @@ TEXT_MATH = {
     "≠": r"$\neq$", "≈": r"$\approx$", "∞": r"$\infty$", "∑": r"$\sum$",
     "√": r"$\surd$", "∂": r"$\partial$", "→": r"$\to$", "⇒": r"$\Rightarrow$",
     "∀": r"$\forall$", "∃": r"$\exists$", "∪": r"$\cup$", "∩": r"$\cap$",
-    "\uf057": r"$\Omega$", "\uf0e0": r"$\rightarrow$",
+    "\uf057": r"$\Omega$", "\uf0e0": r"$\rightarrow$", "≙": r"$\stackrel{\wedge}{=}$",
     "∗": r"$\ast$", "∧": r"$\wedge$", "∨": r"$\vee$",
     "⋀": r"$\bigwedge$", "⋁": r"$\bigvee$", "\uf0fc": r"$\checkmark$",
     "\uf0a5": r"$\infty$",

@@ -2269,6 +2269,8 @@ def _structure_counts(text: str) -> dict[str, int]:
         "notes": len(re.findall(r"\[\^\d+\]", text)),
         "fences": len(re.findall(r"^```", text, re.M)),
         "headings": len(re.findall(r"^#{2,6} ", text, re.M)),
+        "bullets": len(re.findall(r"^\s*[-*] ", text, re.M)),
+        "numbered": len(re.findall(r"^\s*\d+\. ", text, re.M)),
     }
 
 
