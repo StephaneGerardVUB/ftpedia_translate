@@ -128,6 +128,8 @@ Voir `docs/split_ftpedia.md` pour le format de la directive et
   `\text{…}` (voir `docs/split_ftpedia.md`).
 - Un `\left` sans `\right` (formule mal reconstruite) est complété par
   `\right.` — et inversement — pour éviter une erreur LaTeX fatale.
+- Les lettres allemandes `ÄÖÜäöüß` dans une formule sont composées en
+  `\text{…}` : la police mathématique n'a pas ces glyphes.
 - Les symboles Unicode (lettres grecques, `∆`, `×`, `≈`, `→`, `°`…) sont
   convertis en commandes LaTeX : les polices mathématiques Computer Modern
   n'ont pas ces glyphes et le caractère disparaîtrait silencieusement.

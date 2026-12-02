@@ -133,7 +133,11 @@ def latex_math(text: str) -> str:
             out.append(text[index:end])
             index = end
             continue
-        out.append(MATH_SYMBOLS.get(text[index], text[index]))
+        char = text[index]
+        if char in "ÄÖÜäöüß":
+            out.append(r"\text{" + char + "}")
+        else:
+            out.append(MATH_SYMBOLS.get(char, char))
         index += 1
     result = "".join(out)
     left = len(re.findall(r"\\left(?![a-zA-Z])", result))
