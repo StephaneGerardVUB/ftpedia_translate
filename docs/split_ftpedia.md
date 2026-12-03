@@ -176,10 +176,15 @@ silhouette). L'extracteur détecte ces pages et émet un bloc particulier.
 
 ### Code
 
-- Lignes entièrement en police **Courier** → bloc de code (fenced code block).
+- Lignes entièrement dans une police monospace (`Courier`, `Consolas`,
+  `DejaVuSansMono`, `LiberationMono`, `Menlo`, `Monaco`, etc.) → bloc de code
+  (fenced code block).
+- Les numéros de ligne isolés (`9`, `440`…) sont recollés au début de
+  l'instruction suivante ; dans un listing numéroté, une ligne sans numéro est
+  une continuation et rejoint la ligne précédente.
 - Les commentaires `//` coupés par la largeur de colonne du PDF sont recollés
   sur une seule ligne (une continuation n'a pas de marqueur d'instruction).
-- Spans Courier inline dans la prose → code inline (entre accents graves).
+- Spans monospace inline dans la prose → code inline (entre accents graves).
 
 ### Liens
 

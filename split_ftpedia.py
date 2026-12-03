@@ -92,7 +92,19 @@ MIN_REQUEST_INTERVAL = 1.2  # seconds between two Azure requests (F0 friendly)
 AZURE_ENDPOINT = "https://api.cognitive.microsofttranslator.com/"
 AZURE_LOCATION = "westeurope"
 
-CODE_FONT = "Courier"    # font used for code listings and inline code
+# Fonts used for code listings and inline code. ``Courier`` covers the
+# Courier/CourierNew family; ``Consolas`` appears in some ft:pedia listings.
+CODE_FONTS = (
+    "Courier", "Consolas", "DejaVuSansMono", "LiberationMono",
+    "LucidaConsole", "Menlo", "Monaco", "Inconsolata", "SourceCodePro",
+    "RobotoMono", "FiraMono", "JetBrainsMono", "UbuntuMono", "CascadiaMono",
+)
+
+
+def is_code_font(font: str) -> bool:
+    """True if a PDF font name denotes a monospaced/code font."""
+    name = font.lower()
+    return any(code.lower() in name for code in CODE_FONTS)
 
 _last_request = 0.0
 
@@ -1044,7 +1056,7 @@ def page_items(page: fitz.Page) -> list[dict]:
             if not spans:
                 continue
             raw_line = "".join(s["text"] for s in line["spans"])
-            if all(CODE_FONT in s["font"] for s in spans):
+            if all(is_code_font(s["font"]) for s in spans):
                 records.append({
                     "code": True, "bullet": False, "ordered": False,
                     "bbox": fitz.Rect(line["bbox"]),
@@ -1077,7 +1089,7 @@ def page_items(page: fitz.Page) -> list[dict]:
                     parts.append("".join(buffer))
 
             for span in line["spans"]:
-                is_code = CODE_FONT in span["font"]
+                is_code = is_code_font(span["font"])
                 if (not is_code and not is_footnote and footnote_top is not None
                         and span["size"] <= 9
                         and re.fullmatch(r"\d{1,2}", span["text"].strip())):
@@ -1586,11 +1598,41 @@ def process_article(doc: fitz.Document, article: dict, out_root: str, dpi: int) 
 
     code_buffer: list[str] = []
 
+    def merge_code_line_numbers(block: list[str]) -> list[str]:
+        """Attach a bare PDF line number to the statement that follows it."""
+        flat = [part for line in block for part in line.split("\n")]
+        merged: list[str] = []
+        index = 0
+        while index < len(flat):
+            line = flat[index]
+            if (re.fullmatch(r"\d{1,3}", line.strip())
+                    and index + 1 < len(flat)):
+                merged.append(f"{line.strip():>3}  {flat[index + 1]}")
+                index += 2
+            else:
+                merged.append(line)
+                index += 1
+        # In a line-numbered listing, a line without a number continues the
+        # previous statement (the PDF column is narrower than the source).
+        numbered = sum(1 for line in merged
+                       if re.match(r"^\s*\d{1,3}\s{2}", line))
+        content = sum(1 for line in merged if line.strip())
+        if numbered >= 2 and numbered * 2 >= content:
+            joined: list[str] = []
+            for line in merged:
+                if (line.strip() and not re.match(r"^\s*\d{1,3}\s{2}", line)
+                        and joined):
+                    joined[-1] = joined[-1].rstrip() + " " + line.strip()
+                else:
+                    joined.append(line)
+            merged = joined
+        return merged
+
     def flush_code() -> None:
         nonlocal paragraph_index, illustration_since
         if code_buffer:
             lines.append("```")
-            lines.append("\n".join(code_buffer))
+            lines.append("\n".join(merge_code_line_numbers(code_buffer)))
             lines.append("```")
             lines.append("")
             code_buffer.clear()

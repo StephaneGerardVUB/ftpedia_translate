@@ -160,6 +160,10 @@ python3 md2latex.py --magazine ftpedia-2025-2 --limit 3 --no-fr
 - `2020-3` : 12 articles extraits + traduits (DeepL, tunnel Ollama indisponible
   pendant le run), puis convertis (24 documents). Vérification : 0 glyphe
   manquant, 0 erreur. Ajout des chiffres cerclés `①…⑳` dans `md2latex.py`.
+  Les articles `10` et `12` utilisaient **Consolas** pour leurs listings : la
+  détection de code accepte désormais les polices monospace autres que Courier,
+  recolle les numéros de ligne et les continuations ; les deux articles ont été
+  réextraits, retraduits (Ollama pour `10`, DeepL pour `12`) et recompilés.
 - **Prototype B1** (texte au contour d'une illustration) implémenté :
   détection dans `split_ftpedia.py`, directive `ftpedia-flow`, environnement
   `ftpediaflow` dans la classe. Validé sur `2024-3/02` (page 6), en allemand
