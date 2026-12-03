@@ -172,6 +172,16 @@ TEXT_MATH = {
     "ℕ": r"$\mathbb{N}$", "ℤ": r"$\mathbb{Z}$", "ℚ": r"$\mathbb{Q}$",
     "ℝ": r"$\mathbb{R}$", "ℂ": r"$\mathbb{C}$", "Ω": r"$\Omega$",
     "⌀": r"$\varnothing$", "‖": r"$\parallel$",
+    "①": r"$\text{\textcircled{1}}$", "②": r"$\text{\textcircled{2}}$",
+    "③": r"$\text{\textcircled{3}}$", "④": r"$\text{\textcircled{4}}$",
+    "⑤": r"$\text{\textcircled{5}}$", "⑥": r"$\text{\textcircled{6}}$",
+    "⑦": r"$\text{\textcircled{7}}$", "⑧": r"$\text{\textcircled{8}}$",
+    "⑨": r"$\text{\textcircled{9}}$", "⑩": r"$\text{\textcircled{10}}$",
+    "⑪": r"$\text{\textcircled{11}}$", "⑫": r"$\text{\textcircled{12}}$",
+    "⑬": r"$\text{\textcircled{13}}$", "⑭": r"$\text{\textcircled{14}}$",
+    "⑮": r"$\text{\textcircled{15}}$", "⑯": r"$\text{\textcircled{16}}$",
+    "⑰": r"$\text{\textcircled{17}}$", "⑱": r"$\text{\textcircled{18}}$",
+    "⑲": r"$\text{\textcircled{19}}$", "⑳": r"$\text{\textcircled{20}}$",
 }
 
 

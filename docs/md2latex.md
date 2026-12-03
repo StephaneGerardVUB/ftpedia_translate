@@ -153,9 +153,10 @@ Voir `docs/split_ftpedia.md` pour le format de la directive et
   le motif mathématique, rendues par `$\overline{…}$`. Le symbole du pfennig
   `₰` devient `Pf.`. Les ensembles `ℕ`, `ℤ`, `ℚ`, `ℝ`, `ℂ` deviennent
   `$\mathbb{…}$`, le signe ohm `Ω` (`U+2126`) `$\Omega$`, le diamètre `⌀`
-  `$\varnothing$` et le parallélisme `‖` `$\parallel$`. La puce Symbol
-  `U+F0B7` devient `•`. Un clin d'œil extrait du PDF sous forme de jamo
-  coréens (`뇤 눈 눉…`) est rendu par `;-)`.
+  `$\varnothing$` et le parallélisme `‖` `$\parallel$`. Les chiffres cerclés
+  `①…⑳` deviennent `\textcircled{…}`. La puce Symbol `U+F0B7` devient `•`.
+  Un clin d'œil extrait du PDF sous forme de jamo coréens (`뇤 눈 눉…`) est
+  rendu par `;-)`.
 - La police mathématique reste celle de TeX (Computer Modern) pour l'instant.
 
 ## Langue
