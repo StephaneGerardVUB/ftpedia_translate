@@ -2070,6 +2070,7 @@ OLLAMA_GLOSSARY = (
 OLLAMA_RULES = """- Traduis le document ENTIER et fidèlement. Ne résume pas, n'ajoute rien, ne commente pas, ne mets ni préambule ni conclusion.
 - Conserve exactement la structure Markdown : titres (#, ##), listes, gras/italique, citations (>), tableaux, lignes vides.
 - Recopie les jetons de protection @@…@@ tels quels, au même endroit, sans les traduire ni les modifier.
+- Dans un lien `[texte](@@U12@@)`, traduis seulement `texte` et recopie le jeton entre parenthèses, sans le déplacer.
 - Conserve les unités, les nombres, les formules, les références de pièces (ex. 038, 1000-0) et les noms propres.
 - Conserve les URL exactement, sans les modifier.
 - « Abb. » → « Fig. » ; « Bild » → « figure » ; « Tabelle » → « tableau ».
@@ -2100,12 +2101,22 @@ OLLAMA_PREAMBLE_RE = re.compile(
     r"^\s*(voici|ci-dessous|traduction)\b[^\n]*:\s*\n+", re.IGNORECASE)
 
 
-class _OllamaProtect:
-    """Replace fragile Markdown elements by stable ``@@K<n>@@`` tokens."""
+# Markdown inline link, with one level of balanced parentheses in the target
+# (URLs such as ``.../Foo_(bar)``) and an optional title. Group 1 is the
+# ``[text](`` prefix, group 2 the target and group 3 the closing parenthesis.
+LINK_TARGET_RE = re.compile(
+    r"(\[[^\]\n]*\]\()((?:[^()\n]|\([^()\n]*\))*)(\))")
 
-    # Text-link URLs are deliberately *not* tokenised: they were the only
-    # tokens the model used to drop, especially when two adjacent links point
-    # to the same URL. They stay in the text and are validated afterwards.
+
+class _OllamaProtect:
+    """Replace fragile Markdown elements by stable ``@@K<n>@@`` tokens.
+
+    Link targets use a separate ``@@U<n>@@`` namespace: a missing URL token is
+    not fatal, because :meth:`reinject` rebuilds every link target from the
+    ordered table. The model therefore only has to preserve the number and
+    order of links, not the URL itself.
+    """
+
     PATTERNS = [
         ("B", re.compile(r"```.*?```", re.S)),            # fenced code
         ("M", re.compile(r"\$\$.*?\$\$", re.S)),          # display maths
@@ -2118,6 +2129,10 @@ class _OllamaProtect:
     def __init__(self):
         self.saved: dict[str, str] = {}
         self.count = 0
+        self.urls: dict[str, str] = {}
+        self.url_order: list[str] = []
+        self.url_count = 0
+        self.link_anchors: dict[str, str] = {}
 
     def add(self, value: str) -> str:
         self.count += 1
@@ -2125,12 +2140,178 @@ class _OllamaProtect:
         self.saved[token] = value
         return token
 
+    def add_url(self, target: str) -> str:
+        self.url_count += 1
+        token = f"@@U{self.url_count}@@"
+        self.urls[token] = target
+        self.url_order.append(token)
+        return token
+
+    def _mask_link(self, match: re.Match) -> str:
+        token = self.add_url(match.group(2))
+        self.link_anchors[token] = match.group(1)[1:-2]
+        return match.group(1) + token + match.group(3)
+
     def __call__(self, text: str) -> str:
         for _kind, pattern in self.PATTERNS:
             text = pattern.sub(lambda m: self.add(m.group(0)), text)
+        return LINK_TARGET_RE.sub(self._mask_link, text)
+
+    def repair_broken_links(self, text: str, translate) -> str:
+        """Rebuild links whose URL token lost its Markdown syntax.
+
+        Mistral sometimes keeps the token but moves it out of ``](…)`` (for
+        example ``[texte](@@U1@@) [@@U2@@]``), and sometimes drops the token
+        with the whole link. Broken tokens are wrapped in a link again; a
+        missing token is re-inserted at the end of the line of its predecessor.
+        The anchor is freshly translated in both cases, and the link keeps its
+        token so that :meth:`reinject` can restore the exact URL by identity.
+        ``translate`` receives a list of anchors and returns their translations
+        in the same order.
+        """
+        matches = list(LINK_TARGET_RE.finditer(text))
+        linked = {match.group(2).strip() for match in matches}
+        broken = [token for token in self.url_order
+                  if token not in linked and token in text]
+        absent = [token for token in self.url_order if token not in text]
+        # Only recreate the links that are really missing. If the model wrote
+        # a link with an invented URL, the link count already matches and
+        # ``reinject`` will overwrite that URL positionally.
+        budget = len(self.url_order) - len(matches) - len(broken)
+        missing = absent[:max(0, budget)]
+        if not broken and not missing:
+            return text
+        print(f"      ... réparation de {len(broken)} lien(s) cassé(s), "
+              f"{len(missing)} lien(s) perdu(s)", file=sys.stderr)
+        tokens = broken + missing
+        anchors = [self.link_anchors[token] for token in tokens]
+        # Anchors containing protected content (code/maths tokens, inline
+        # maths, backslashes) are kept verbatim: the short-segment translator
+        # has no protection layer and could drop those tokens.
+        unsafe = ("@@", "$", "`", "\\")
+        plain = [anchor for anchor in anchors
+                 if not any(mark in anchor for mark in unsafe)]
+        rendered = list(translate(plain)) if plain else []
+        if len(rendered) != len(plain):
+            raise RuntimeError(
+                f"traduction d'ancres incomplète ({len(rendered)}/"
+                f"{len(plain)})")
+        rendered_iter = iter(rendered)
+        translated = {}
+        for token, anchor in zip(tokens, anchors):
+            translated[token] = (anchor if any(mark in anchor for mark in unsafe)
+                                 else next(rendered_iter))
+
+        for token in broken:
+            link = f"[{translated[token]}]({token})"
+            spaced = re.compile(r"\]\s*\(\s*" + re.escape(token) + r"\s*\)")
+            if spaced.search(text):
+                text = spaced.sub("](" + token + ")", text, count=1)
+                continue
+            # ``[ancre] [@@U1@@]`` : le modèle a détaché le jeton de son
+            # ancre. On remplace l'ensemble par un lien complet.
+            stranded = re.compile(
+                r"\[[^\]\n]*\]\s*\[" + re.escape(token) + r"\]")
+            if stranded.search(text):
+                text = stranded.sub(link, text, count=1)
+                continue
+            alone = re.compile(r"\[" + re.escape(token) + r"\]")
+            if alone.search(text):
+                text = alone.sub(link, text, count=1)
+                continue
+            fragment = re.compile(
+                r"\[[^\]\n]*" + re.escape(token) + r"[^\]\n]*\]")
+            if fragment.search(text):
+                text = fragment.sub(link, text, count=1)
+                continue
+            text = text.replace(token, link, 1)
+
+        for token in missing:
+            link = f"[{translated[token]}]({token})"
+            position = None
+            for previous in reversed(self.url_order[:self.url_order.index(token)]):
+                match = re.search(
+                    r"\[[^\]\n]*\]\(\s*" + re.escape(previous) + r"\s*\)",
+                    text)
+                if match:
+                    position = text.find("\n", match.end())
+                    if position < 0:
+                        position = len(text)
+                    break
+            if position is None:
+                for following in self.url_order[self.url_order.index(token) + 1:]:
+                    match = re.search(
+                        r"\[[^\]\n]*\]\(\s*" + re.escape(following) + r"\s*\)",
+                        text)
+                    if match:
+                        position = text.rfind("\n", 0, match.start()) + 1
+                        break
+            if position is None:
+                position = len(text)
+            prefix = "" if position == 0 or text[position - 1].isspace() else " "
+            text = text[:position] + prefix + link + text[position:]
+
+        linked = {match.group(2).strip()
+                  for match in LINK_TARGET_RE.finditer(text)}
+        left = [token for token in broken + missing if token not in linked]
+        if left:
+            raise RuntimeError(
+                f"liens cassés non réparés : {left[:3]}")
         return text
 
+    def reinject(self, text: str) -> str:
+        """Rebuild link targets from the ordered URL table.
+
+        Targets that still contain a known ``@@U<n>@@`` token are matched by
+        identity (so a reordered link keeps its own URL); the other targets
+        receive the remaining URLs in document order. Any ambiguity is fatal
+        and lets the caller retry, split, or fall back to another engine.
+        """
+        if not self.url_order:
+            return text
+        matches = list(LINK_TARGET_RE.finditer(text))
+        if len(matches) != len(self.url_order):
+            raise RuntimeError(
+                f"liens incompatibles : {len(matches)} en sortie pour "
+                f"{len(self.url_order)} URL")
+        replacements: list[str | None] = []
+        used: set[str] = set()
+        for match in matches:
+            target = match.group(2).strip()
+            if target in self.urls and target not in used:
+                replacements.append(self.urls[target])
+                used.add(target)
+            else:
+                replacements.append(None)
+        remaining = [self.urls[token] for token in self.url_order
+                     if token not in used]
+        pending = [index for index, value in enumerate(replacements)
+                   if value is None]
+        if len(remaining) != len(pending):
+            raise RuntimeError(
+                f"réinjection URL impossible ({len(pending)} cible(s) pour "
+                f"{len(remaining)} URL restante(s))")
+        for index, url in zip(pending, remaining):
+            replacements[index] = url
+        pieces: list[str] = []
+        last = 0
+        for match, replacement in zip(matches, replacements):
+            pieces.append(text[last:match.start(2)])
+            pieces.append(replacement or "")
+            last = match.end(2)
+        pieces.append(text[last:])
+        result = "".join(pieces)
+        left = [token for token in self.urls if token in result]
+        if left:
+            raise RuntimeError(
+                f"jetons URL déplacés hors des liens : {left[:3]}")
+        return result
+
     def restore(self, text: str) -> str:
+        left = [token for token in self.urls if token in text]
+        if left:
+            raise RuntimeError(
+                f"jetons URL non réinjectés : {left[:3]}")
         for token, original in self.saved.items():
             text = text.replace(token, original)
         return text
@@ -2216,7 +2397,8 @@ def _split_in_two(text: str) -> tuple[str, str]:
     return text[:cut], text[cut:]
 
 
-TOKEN_RE = re.compile(r"@@K\d+@@")
+TOKEN_RE = re.compile(r"@@(?:K|U)\d+@@")
+URL_TOKEN_RE = re.compile(r"@@U\d+@@")
 
 
 def _safe_cut(text: str, cut: int) -> int:
@@ -2256,9 +2438,19 @@ def _url_list(text: str) -> list[str]:
 
 
 def _url_missing(source: str, out: str) -> list[str]:
-    """URLs present in ``source`` but missing (or fewer) in ``out``."""
+    """URLs present in ``source`` but missing (or fewer) in ``out``.
+
+    Masked link targets (``@@U<n>@@``) are ignored here: a lost URL token is
+    repaired by :meth:`_OllamaProtect.reinject`, not by a retry. Other URLs
+    (empty targets, reference links, bare URLs) are still validated.
+    """
     from collections import Counter
-    return list((Counter(_url_list(source)) - Counter(_url_list(out))).elements())
+
+    def real_urls(text: str) -> list[str]:
+        return [url for url in _url_list(text)
+                if not URL_TOKEN_RE.fullmatch(url.strip())]
+
+    return list((Counter(real_urls(source)) - Counter(real_urls(out))).elements())
 
 
 def _structure_counts(text: str) -> dict[str, int]:
@@ -2319,36 +2511,46 @@ def translate_markdown_ollama(md_path: str, config: dict,
                 f"eval_count={data.get('eval_count')})")
         return data.get("response", "")
 
-    def chunk_problems(chunk: str, out: str) -> tuple[list[str], list[str], dict]:
+    def chunk_problems(chunk: str, out: str
+                       ) -> tuple[list[str], list[str], dict, list[str]]:
         tokens = [token for token in protect.saved
                   if token in chunk and token not in out]
+        # URL tokens are not fatal on their own (``reinject`` can repair a
+        # lost target), but they are useful hints when links were dropped.
+        url_tokens = [token for token in protect.url_order
+                      if token in chunk and token not in out]
         urls = _url_missing(chunk, out)
         source_counts, out_counts = _structure_counts(chunk), _structure_counts(out)
+        # Link structure is repaired after the whole document is assembled
+        # (``repair_broken_links``/``reinject``), so a link-count mismatch is
+        # not fatal here as long as the URL tokens survived.
         structure = {key: (source_counts[key], out_counts[key])
                      for key in source_counts
-                     if source_counts[key] != out_counts[key]}
-        return tokens, urls, structure
+                     if key != "links" and source_counts[key] != out_counts[key]}
+        return tokens, urls, structure, url_tokens
 
     def generate_safe(chunk: str, depth: int = 0) -> str:
         out = generate(chunk)
-        tokens, urls, structure = chunk_problems(chunk, out)
+        tokens, urls, structure, url_tokens = chunk_problems(chunk, out)
         if not tokens and not urls and not structure:
             return out
         if depth == 0:
             notes = []
-            if tokens:
+            if tokens or url_tokens:
                 notes.append("recopie EXACTEMENT ces jetons : "
-                             + ", ".join(tokens))
+                             + ", ".join(tokens + url_tokens[:20]))
             if urls:
                 notes.append("conserve EXACTEMENT ces URL, sans les modifier : "
                              + ", ".join(urls[:8]))
             if structure:
-                notes.append("conserve la structure Markdown, les liens et "
+                notes.append("conserve la structure Markdown, chaque lien "
+                             "`[texte](@@U…@@)` (même adjacent ou répété) et "
                              "toutes les lignes de tableau")
             print(f"      ... reprise ciblée ({len(tokens)} jeton(s), "
-                  f"{len(urls)} URL, structure {structure})", file=sys.stderr)
+                  f"{len(url_tokens)} jeton(s) URL, {len(urls)} URL, "
+                  f"structure {structure})", file=sys.stderr)
             out = generate(chunk, "\n\nRAPPEL: " + " ; ".join(notes) + ".")
-            tokens, urls, structure = chunk_problems(chunk, out)
+            tokens, urls, structure, url_tokens = chunk_problems(chunk, out)
             if not tokens and not urls and not structure:
                 return out
         if len(chunk) > 1500 and depth < 2:
@@ -2359,7 +2561,7 @@ def translate_markdown_ollama(md_path: str, config: dict,
                     + generate_safe(right, depth + 1))
         raise RuntimeError(
             f"bloc non conforme (jetons={tokens[:3]}, url={urls[:3]}, "
-            f"structure={structure})")
+            f"structure={structure}, jetons URL={url_tokens[:3]})")
 
     try:
         outputs = [generate_safe(chunk).strip() for chunk in chunks]
@@ -2370,6 +2572,9 @@ def translate_markdown_ollama(md_path: str, config: dict,
         print("      ... découpage forcé en petits morceaux", file=sys.stderr)
         outputs = [generate_safe(chunk).strip() for chunk in small]
     result = "\n\n".join(outputs)
+    result = protect.repair_broken_links(
+        result, lambda anchors: translate_texts(anchors, config))
+    result = protect.reinject(result)
     result = protect.restore(result)
     result = OLLAMA_PREAMBLE_RE.sub("", result).strip() + "\n"
 
@@ -2390,6 +2595,13 @@ def translate_markdown_ollama(md_path: str, config: dict,
                   if before[key] != after[key]}
     if mismatches:
         raise RuntimeError(f"structure altérée: {mismatches}")
+    if Counter(_url_list(text)) != Counter(_url_list(result)):
+        missing = list((Counter(_url_list(text))
+                        - Counter(_url_list(result))).elements())
+        extra = list((Counter(_url_list(result))
+                      - Counter(_url_list(text))).elements())
+        raise RuntimeError(
+            f"URL altérées (manquantes={missing[:3]}, en trop={extra[:3]})")
 
     with open(out_path, "w", encoding="utf-8") as handle:
         handle.write(result)

@@ -68,10 +68,17 @@ output/<magazine>/
 - Moteur `ollama` (Mistral Small 3.1 24B local, mode **blocs**) :
   `ssh -fN m66` puis `--engine ollama` ; traduction par blocs de ~5 000
   caractères (`--ollama-block-chars`), température 0 ; sentinelles `@@K<n>@@`
-  pour code/maths/images/notes/directives ; **URL de liens laissées en clair**
-  puis validées. Chaque bloc est contrôlé (sentinelles, URL, structure :
-  liens/lignes de tableau/titres) ; rappel ciblé puis découpage. Après échec,
-  **bascule automatique sur DeepL** (`--no-fallback` pour la désactiver).
+  pour code/maths/images/notes/directives et `@@U<n>@@` pour les **cibles de
+  liens** (table ordonnée, le modèle ne recopie jamais d'URL). Chaque bloc est
+  contrôlé (sentinelles, jetons URL, structure : lignes de tableau/titres) ;
+  rappel ciblé puis découpage. Après assemblage, les liens cassés ou perdus sont
+  reconstruits avec une ancre retraduite, puis `reinject` réécrit les cibles
+  depuis la table (appariement par jeton, sinon par position) et vérifie que le
+  multiensemble des URL est identique à la source. Après échec, **bascule
+  automatique sur DeepL** (`--no-fallback` pour la désactiver).
+  Testé sur `2023-2/14` (174 liens) et `2025-4/05` (314 liens) : URL
+  identiques, aucun jeton résiduel, y compris avec des liens dupliqués et des
+  URL à parenthèses.
   Métadonnées normalisées après traduction ; légendes `ftpedia-flow` et mots
   des formules en chaînes courtes. Garder le glossaire **court**. Une coupure
   SSH est reprise (5 essais).
@@ -95,6 +102,9 @@ python3 split_ftpedia.py --pdf ftpedia-2026-1.pdf --translate \
 # traduire plus tard les .md existants
 python3 split_ftpedia.py --translate-only --name ftpedia-2026-1 \
     --engine deepl --deepl-key deeplkey.txt deeplkey1.txt
+
+# tests du masquage/réinjection des URL (sans réseau)
+python3 -m unittest tests.test_ollama_urls -v
 ```
 
 ## md2latex.py — fonctionnalités

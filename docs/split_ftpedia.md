@@ -225,13 +225,22 @@ silhouette). L'extracteur détecte ces pages et émet un bloc particulier.
   finit par `:fx`.
 - `ollama` : traduction **par blocs de ~5 000 caractères** (et non segment par
   segment). Le texte est protégé (code, maths, images, notes, code inline,
-  directives `ftpedia-flow`) ; les **URL de liens restent en clair** (elles
-  étaient la seule source de pertes de balises). Chaque bloc est envoyé à
-  `POST /api/generate` (température 0) puis validé :
+  directives `ftpedia-flow`) et les **cibles de liens** sont masquées par des
+  jetons `@@U<n>@@` : la table `@@U<n>@@ → cible` est conservée dans l'ordre du
+  document. Le modèle voit donc `[ancre](@@U12@@)` et ne recopie jamais une URL.
+  Chaque bloc est envoyé à `POST /api/generate` (température 0) puis validé :
   - `done_reason` = `stop` ;
   - toutes les sentinelles `@@K<n>@@` du bloc présentes ;
-  - toutes les URL du bloc présentes, à l'identique ;
-  - structure identique (liens, lignes de tableau, notes, titres).
+  - jetons `@@U<n>@@` manquants signalés pour le rappel ;
+  - structure identique (lignes de tableau, notes, titres, listes) ; le nombre
+    de liens est réparé après assemblage.
+  Après traduction, `repair_broken_links` reconstruit les liens dont Mistral a
+  cassé la syntaxe (jeton isolé, parenthèses déplacées) et réinsère les liens
+  perdus en fin de ligne, avec une ancre retraduite. `reinject` réécrit ensuite
+  chaque cible depuis la table : les jetons encore présents sont appariés par
+  identité (ordre libre), les autres cibles reçoivent les URL restantes dans
+  l'ordre. Validation finale : nombre de liens et multiensemble des URL
+  identiques à la source.
   En cas d'écart : rappel ciblé, puis découpage du bloc ; après échec, **bascule
   automatique sur DeepL** (`--no-fallback` pour la désactiver). Validation
   structurelle finale sur l'article entier ; aucune sortie corrompue n'est
