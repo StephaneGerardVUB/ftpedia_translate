@@ -79,6 +79,9 @@ MATH_SYMBOLS = {
     "⨁": r"\oplus ", "⊕": r"\oplus ", "⨂": r"\otimes ", "⊗": r"\otimes ",
     "∨": r"\vee ", "∧": r"\wedge ", "¬": r"\neg ",
     "°": r"^{\circ}", "′": "'", "″": "''", "…": r"\ldots ",
+    "ℕ": r"\mathbb{N}", "ℤ": r"\mathbb{Z}", "ℚ": r"\mathbb{Q}",
+    "ℝ": r"\mathbb{R}", "ℂ": r"\mathbb{C}", "Ω": r"\Omega ",
+    "⌀": r"\varnothing ", "‖": r"\parallel ",
 }
 
 MATH_TEXT_GROUP_RE = re.compile(r"\\(?:text|mathrm|operatorname|mbox|textrm)\s*\{")
@@ -166,6 +169,9 @@ TEXT_MATH = {
     "⋀": r"$\bigwedge$", "⋁": r"$\bigvee$", "\uf0fc": r"$\checkmark$",
     "\uf0a5": r"$\infty$",
     "\uf050": r"$\circlearrowleft$", "\uf051": r"$\circlearrowright$",
+    "ℕ": r"$\mathbb{N}$", "ℤ": r"$\mathbb{Z}$", "ℚ": r"$\mathbb{Q}$",
+    "ℝ": r"$\mathbb{R}$", "ℂ": r"$\mathbb{C}$", "Ω": r"$\Omega$",
+    "⌀": r"$\varnothing$", "‖": r"$\parallel$",
 }
 
 
@@ -193,12 +199,17 @@ SUBSCRIPT_RE = re.compile("[" + "".join(SUBSCRIPT_CHARS) + "]+")
 TEXT_REPLACEMENTS = {
     "₰": "Pf.",      # German penny sign, absent from the font
     "\uf04a": ":-)",  # Wingdings smiley, no glyph in Times New Roman
+    "\uf0b7": "• ",   # Symbol bullet, no glyph in Times New Roman
 }
+
+# A wink emoji is extracted from the PDF as a run of Korean jamo code points.
+WINK_RE = re.compile(r"[뇤눈눉눊눋눌눍]+(?:\s*[뇤눈눉눊눋눌눍]+)*")
 
 
 def escape_prose(value: str) -> str:
     """Escape prose, setting symbols missing from the text font in maths mode."""
     value = normalize_math_glyphs(value)
+    value = WINK_RE.sub(";-)", value)
     for source, replacement in TEXT_REPLACEMENTS.items():
         value = value.replace(source, replacement)
     value = "".join(TEXT_MATH.get(ch) or TEXT_ESCAPES.get(ch, ch)

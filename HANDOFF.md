@@ -137,13 +137,15 @@ python3 md2latex.py --magazine ftpedia-2025-2 --limit 3 --no-fr
   2022-2 (16), 2022-3 (14), 2022-4 (12), 2023-1 (16), 2023-2 (17), 2023-3 (13),
   2023-4 (10), 2024-1 (13), 2024-2 (13), 2024-3 (9), 2024-4 (12), 2025-1 (9),
   2025-2 (9), 2025-3 (6), 2025-4 (18), 2026-1 (11), 2026-2 (10), 2026-3 (6).
-- `md2latex.py` testé sur 3 articles (DE + FR) :
-  - `2026-1/01` Sphero BB-8 (images, listes)
-  - `2025-2/03` Schräge Drehscheibe (maths, `\tag`, racines)
-  - `2025-2/08` Oxocard (code, longs tableaux, 45 images)
-  → 6 PDF compilés.
-- `2024-3` et `2024-4` extraits + traduits intégralement (9 et 12 articles,
-  DeepL), puis convertis en PDF LaTeX (DE + FR).
+- **Conversion LaTeX/PDF complète** : les 24 numéros sont convertis en
+  `.tex` + PDF (DE + FR), soit **624 documents** (312 articles × 2 langues),
+  tous présents dans `output/<numéro>/articles/`.
+- Vérification finale des 7 numéros 2025-1 → 2026-3 (138 documents) :
+  **0 glyphe manquant, 0 erreur LaTeX**. Corrections apportées au passage :
+  formules `l1…l4` du robot à câbles (2025-1/03), factorisation et récurrence
+  (2025-4/10), et nouvelles correspondances de glyphes dans `md2latex.py`
+  (`ℕ ℤ ℚ ℝ ℂ`, `Ω`, `⌀`, `‖`, puce Symbol, clin d'œil extrait en jamo
+  coréens).
 - **Prototype B1** (texte au contour d'une illustration) implémenté :
   détection dans `split_ftpedia.py`, directive `ftpedia-flow`, environnement
   `ftpediaflow` dans la classe. Validé sur `2024-3/02` (page 6), en allemand
@@ -170,9 +172,10 @@ python3 md2latex.py --magazine ftpedia-2025-2 --limit 3 --no-fr
 ## Prochaines étapes possibles
 
 1. Choisir une police math libre (ex. TeX Gyre Termes Math via `unicode-math`).
-2. Convertir plus d'articles / des numéros complets avec `md2latex.py`.
+2. Vérifier visuellement un échantillon de PDF par numéro (mise en page,
+   images, tableaux) et corriger les cas résiduels.
 3. Améliorer les tableaux composites et la fusion des tableaux coupés.
-4. Vérifier visuellement quelques PDF, puis généraliser.
+4. Mettre en place le versionnement des `.md`/`.tex`/PDF générés (reporté).
 
 ## Astuce : limite « Too many images in request »
 
