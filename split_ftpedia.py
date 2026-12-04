@@ -2111,6 +2111,7 @@ OLLAMA_GLOSSARY = (
 
 OLLAMA_RULES = """- Traduis le document ENTIER et fidèlement. Ne résume pas, n'ajoute rien, ne commente pas, ne mets ni préambule ni conclusion.
 - Conserve exactement la structure Markdown : titres (#, ##), listes, gras/italique, citations (>), tableaux, lignes vides.
+- Recopie les tableaux ligne par ligne : ne supprime, ne fusionne et ne réordonne aucune ligne, même si une cellule est vide.
 - Recopie les jetons de protection @@…@@ tels quels, au même endroit, sans les traduire ni les modifier.
 - Dans un lien `[texte](@@U12@@)`, traduis seulement `texte` et recopie le jeton entre parenthèses, sans le déplacer.
 - Conserve les unités, les nombres, les formules, les références de pièces (ex. 038, 1000-0) et les noms propres.
@@ -2405,7 +2406,11 @@ def _ollama_translate(batch: list[str], config: dict) -> list[str]:
         data = _ollama_generate(config, text, system)
         out = data.get("response", "").strip()
         if not out:
-            raise RuntimeError("Ollama returned an empty translation")
+            if not any(char.isalpha() for char in text) or len(text.strip()) <= 2:
+                results.append(text)
+                continue
+            raise RuntimeError(
+                f"Ollama returned an empty translation for {text[:80]!r}")
         if "\n" not in text and "\n" in out:
             out = out.split("\n", 1)[0].strip()
         results.append(out)
@@ -2550,7 +2555,8 @@ def translate_markdown_ollama(md_path: str, config: dict,
         if reason and reason != "stop":
             raise RuntimeError(
                 f"incomplete generation (done_reason={reason}, "
-                f"eval_count={data.get('eval_count')})")
+                f"eval_count={data.get('eval_count')}, "
+                f"chunk={chunk[:80]!r})")
         return data.get("response", "")
 
     def chunk_problems(chunk: str, out: str
@@ -2603,7 +2609,8 @@ def translate_markdown_ollama(md_path: str, config: dict,
                     + generate_safe(right, depth + 1))
         raise RuntimeError(
             f"bloc non conforme (jetons={tokens[:3]}, url={urls[:3]}, "
-            f"structure={structure}, jetons URL={url_tokens[:3]})")
+            f"structure={structure}, jetons URL={url_tokens[:3]}, "
+            f"chunk={chunk[:80]!r})")
 
     try:
         outputs = [generate_safe(chunk).strip() for chunk in chunks]

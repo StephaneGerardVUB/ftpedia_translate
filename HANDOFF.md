@@ -142,14 +142,14 @@ python3 md2latex.py --magazine ftpedia-2025-2 --limit 3 --no-fr
 
 ## État actuel
 
-- 25 numéros extraits (PDF par article, `.md`, `.fr.md`, images) :
-  2020-3 (12), 2020-4 (17), 2021-1 (22), 2021-2 (18), 2021-3 (11), 2021-4 (13),
-  2022-1 (17), 2022-2 (16), 2022-3 (14), 2022-4 (12), 2023-1 (16), 2023-2 (17),
-  2023-3 (13), 2023-4 (10), 2024-1 (13), 2024-2 (13), 2024-3 (9), 2024-4 (12),
-  2025-1 (9), 2025-2 (9), 2025-3 (6), 2025-4 (18), 2026-1 (11), 2026-2 (10),
-  2026-3 (6).
-- **Conversion LaTeX/PDF complète** : les 25 numéros sont convertis en
-  `.tex` + PDF (DE + FR), soit **648 documents** (324 articles × 2 langues),
+- 26 numéros extraits (PDF par article, `.md`, `.fr.md`, images) :
+  2020-2 (14), 2020-3 (12), 2020-4 (17), 2021-1 (22), 2021-2 (18), 2021-3 (11),
+  2021-4 (13), 2022-1 (17), 2022-2 (16), 2022-3 (14), 2022-4 (12), 2023-1 (16),
+  2023-2 (17), 2023-3 (13), 2023-4 (10), 2024-1 (13), 2024-2 (13), 2024-3 (9),
+  2024-4 (12), 2025-1 (9), 2025-2 (9), 2025-3 (6), 2025-4 (18), 2026-1 (11),
+  2026-2 (10), 2026-3 (6).
+- **Conversion LaTeX/PDF complète** : les 26 numéros sont convertis en
+  `.tex` + PDF (DE + FR), soit **676 documents** (338 articles × 2 langues),
   tous présents dans `output/<numéro>/articles/`.
 - Vérification finale des 7 numéros 2025-1 → 2026-3 (138 documents) :
   **0 glyphe manquant, 0 erreur LaTeX**. Corrections apportées au passage :
@@ -164,6 +164,13 @@ python3 md2latex.py --magazine ftpedia-2025-2 --limit 3 --no-fr
   détection de code accepte désormais les polices monospace autres que Courier,
   recolle les numéros de ligne et les continuations ; les deux articles ont été
   réextraits, retraduits (Ollama pour `10`, DeepL pour `12`) et recompilés.
+- `2020-2` : 14 articles, 28 documents. 12 articles traduits avec Ollama en mode
+  document strict (`--no-fallback`) ; `11` et `13` ont dû être retraduits avec
+  DeepL après plusieurs échecs de Mistral sur les tableaux (lignes fusionnées,
+  hallucinations, phrases parasites). Les tableaux de `01`, `11` et `13` ont été
+  reconstruits manuellement d'après les PDF. Les tableaux à 1 ou 2 colonnes sont
+  désormais composés en `tabularx` pleine largeur pour éviter les débordements.
+  Glyphes ajoutés : `ℎ` et `⋯`.
 - **Prototype B1** (texte au contour d'une illustration) implémenté :
   détection dans `split_ftpedia.py`, directive `ftpedia-flow`, environnement
   `ftpediaflow` dans la classe. Validé sur `2024-3/02` (page 6), en allemand

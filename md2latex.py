@@ -81,7 +81,8 @@ MATH_SYMBOLS = {
     "°": r"^{\circ}", "′": "'", "″": "''", "…": r"\ldots ",
     "ℕ": r"\mathbb{N}", "ℤ": r"\mathbb{Z}", "ℚ": r"\mathbb{Q}",
     "ℝ": r"\mathbb{R}", "ℂ": r"\mathbb{C}", "Ω": r"\Omega ",
-    "⌀": r"\varnothing ", "‖": r"\parallel ",
+    "⌀": r"\varnothing ", "‖": r"\parallel ", "ℎ": r"h ",
+    "⋯": r"\cdots ",
 }
 
 MATH_TEXT_GROUP_RE = re.compile(r"\\(?:text|mathrm|operatorname|mbox|textrm)\s*\{")
@@ -171,7 +172,8 @@ TEXT_MATH = {
     "\uf050": r"$\circlearrowleft$", "\uf051": r"$\circlearrowright$",
     "ℕ": r"$\mathbb{N}$", "ℤ": r"$\mathbb{Z}$", "ℚ": r"$\mathbb{Q}$",
     "ℝ": r"$\mathbb{R}$", "ℂ": r"$\mathbb{C}$", "Ω": r"$\Omega$",
-    "⌀": r"$\varnothing$", "‖": r"$\parallel$",
+    "⌀": r"$\varnothing$", "‖": r"$\parallel$", "ℎ": r"$h$",
+    "⋯": r"$\cdots$",
     "①": r"$\text{\textcircled{1}}$", "②": r"$\text{\textcircled{2}}$",
     "③": r"$\text{\textcircled{3}}$", "④": r"$\text{\textcircled{4}}$",
     "⑤": r"$\text{\textcircled{5}}$", "⑥": r"$\text{\textcircled{6}}$",
@@ -319,9 +321,15 @@ class Converter:
             return "\n".join(out)
 
         small = r"\small" + "\n" if ncols > 4 else ""
-        if ncols <= 2:
-            begin = r"\begin{tabular}{@{}ll@{}}"
-            end = r"\end{tabular}"
+        if ncols == 1:
+            begin = (r"\begin{tabularx}{\linewidth}{@{}"
+                     r">{\raggedright\arraybackslash}X@{}}")
+            end = r"\end{tabularx}"
+        elif ncols == 2:
+            begin = (r"\begin{tabularx}{\linewidth}{@{}"
+                     r">{\raggedright\arraybackslash}X"
+                     r">{\raggedright\arraybackslash}X@{}}")
+            end = r"\end{tabularx}"
         else:
             begin = (r"\begin{tabularx}{\linewidth}{@{}*{" + str(ncols)
                      + r"}{X}@{}}")

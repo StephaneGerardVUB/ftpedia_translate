@@ -108,7 +108,8 @@ Voir `docs/split_ftpedia.md` pour le format de la directive et
 
 ## Tableaux
 
-- Les lignes `| … |` sont converties en `tabularx` pleine largeur.
+- Les lignes `| … |` sont converties en `tabularx` pleine largeur, y compris
+  les tableaux à une ou deux colonnes (les colonnes `l` ne se coupaient pas).
 - L'en-tête (première ligne) est mis en gras, les lignes sont séparées par des
   filets.
 - Au-delà de 25 lignes de données, un `longtable` est utilisé pour permettre
@@ -154,9 +155,10 @@ Voir `docs/split_ftpedia.md` pour le format de la directive et
   `₰` devient `Pf.`. Les ensembles `ℕ`, `ℤ`, `ℚ`, `ℝ`, `ℂ` deviennent
   `$\mathbb{…}$`, le signe ohm `Ω` (`U+2126`) `$\Omega$`, le diamètre `⌀`
   `$\varnothing$` et le parallélisme `‖` `$\parallel$`. Les chiffres cerclés
-  `①…⑳` deviennent `\textcircled{…}`. La puce Symbol `U+F0B7` devient `•`.
-  Un clin d'œil extrait du PDF sous forme de jamo coréens (`뇤 눈 눉…`) est
-  rendu par `;-)`.
+  `①…⑳` deviennent `\textcircled{…}`. Le symbole de constante de Planck `ℎ`
+  devient `$h$`, l'ellipse médiane `⋯` `$\cdots$`. La puce Symbol `U+F0B7`
+  devient `•`. Un clin d'œil extrait du PDF sous forme de jamo coréens
+  (`뇤 눈 눉…`) est rendu par `;-)`.
 - La police mathématique reste celle de TeX (Computer Modern) pour l'instant.
 
 ## Langue
