@@ -157,8 +157,8 @@ Voir `docs/split_ftpedia.md` pour le format de la directive et
   `$\varnothing$` et le parallélisme `‖` `$\parallel$`. Les chiffres cerclés
   `①…⑳` deviennent `\textcircled{…}`. Le symbole de constante de Planck `ℎ`
   devient `$h$`, l'ellipse médiane `⋯` `$\cdots$`. Les glyphes syriaques/orya
-  issus de l'extraction (`ܨ`, `݉`, `ݏ`, `݊`, `ߨ`, `ଶ`, `ଷ`, `ି`) sont ramenés
-  à `F`, `m`, `s`, `n`, `\pi`, `2`, `3`, `-`. La puce Symbol `U+F0B7`
+  issus de l'extraction (`ܨ`, `݉`, `ݏ`, `݊`, `ߨ`, `ଵ`, `ଶ`, `ଷ`, `ି`) sont
+  ramenés à `F`, `m`, `s`, `n`, `\pi`, `1`, `2`, `3`, `-`. La puce Symbol `U+F0B7`
   devient `•`. Un clin d'œil extrait du PDF sous forme de jamo coréens
   (`뇤 눈 눉…`) est rendu par `;-)`.
 - La police mathématique reste celle de TeX (Computer Modern) pour l'instant.

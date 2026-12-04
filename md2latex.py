@@ -83,7 +83,7 @@ MATH_SYMBOLS = {
     "ℝ": r"\mathbb{R}", "ℂ": r"\mathbb{C}", "Ω": r"\Omega ",
     "⌀": r"\varnothing ", "‖": r"\parallel ", "ℎ": r"h ",
     "⋯": r"\cdots ", "ܨ": "F", "݉": "m", "ݏ": "s", "݊": "n",
-    "ߨ": r"\pi ", "ଶ": "2", "ଷ": "3", "ି": "-",
+    "ߨ": r"\pi ", "ଵ": "1", "ଶ": "2", "ଷ": "3", "ି": "-",
 }
 
 MATH_TEXT_GROUP_RE = re.compile(r"\\(?:text|mathrm|operatorname|mbox|textrm)\s*\{")
@@ -175,7 +175,7 @@ TEXT_MATH = {
     "ℝ": r"$\mathbb{R}$", "ℂ": r"$\mathbb{C}$", "Ω": r"$\Omega$",
     "⌀": r"$\varnothing$", "‖": r"$\parallel$", "ℎ": r"$h$",
     "⋯": r"$\cdots$", "ܨ": "$F$", "݉": "$m$", "ݏ": "$s$", "݊": "$n$",
-    "ߨ": r"$\pi$", "ଶ": "$^{2}$", "ଷ": "$^{3}$", "ି": "$^{-}$",
+    "ߨ": r"$\pi$", "ଵ": "1", "ଶ": "$^{2}$", "ଷ": "$^{3}$", "ି": "$^{-}$",
     "①": r"$\text{\textcircled{1}}$", "②": r"$\text{\textcircled{2}}$",
     "③": r"$\text{\textcircled{3}}$", "④": r"$\text{\textcircled{4}}$",
     "⑤": r"$\text{\textcircled{5}}$", "⑥": r"$\text{\textcircled{6}}$",
