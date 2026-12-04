@@ -142,14 +142,14 @@ python3 md2latex.py --magazine ftpedia-2025-2 --limit 3 --no-fr
 
 ## État actuel
 
-- 27 numéros extraits (PDF par article, `.md`, `.fr.md`, images) :
-  2020-1 (13), 2020-2 (14), 2020-3 (12), 2020-4 (17), 2021-1 (22), 2021-2 (18),
-  2021-3 (11), 2021-4 (13), 2022-1 (17), 2022-2 (16), 2022-3 (14), 2022-4 (12),
-  2023-1 (16), 2023-2 (17), 2023-3 (13), 2023-4 (10), 2024-1 (13), 2024-2 (13),
-  2024-3 (9), 2024-4 (12), 2025-1 (9), 2025-2 (9), 2025-3 (6), 2025-4 (18),
-  2026-1 (11), 2026-2 (10), 2026-3 (6).
-- **Conversion LaTeX/PDF complète** : les 27 numéros sont convertis en
-  `.tex` + PDF (DE + FR), soit **702 documents** (351 articles × 2 langues),
+- 28 numéros extraits (PDF par article, `.md`, `.fr.md`, images) :
+  2019-4 (9), 2020-1 (13), 2020-2 (14), 2020-3 (12), 2020-4 (17), 2021-1 (22),
+  2021-2 (18), 2021-3 (11), 2021-4 (13), 2022-1 (17), 2022-2 (16), 2022-3 (14),
+  2022-4 (12), 2023-1 (16), 2023-2 (17), 2023-3 (13), 2023-4 (10), 2024-1 (13),
+  2024-2 (13), 2024-3 (9), 2024-4 (12), 2025-1 (9), 2025-2 (9), 2025-3 (6),
+  2025-4 (18), 2026-1 (11), 2026-2 (10), 2026-3 (6).
+- **Conversion LaTeX/PDF complète** : les 28 numéros sont convertis en
+  `.tex` + PDF (DE + FR), soit **720 documents** (360 articles × 2 langues),
   tous présents dans `output/<numéro>/articles/`.
 - Vérification finale des 7 numéros 2025-1 → 2026-3 (138 documents) :
   **0 glyphe manquant, 0 erreur LaTeX**. Corrections apportées au passage :
@@ -178,6 +178,12 @@ python3 md2latex.py --magazine ftpedia-2025-2 --limit 3 --no-fr
   `08` ; elles ont été remplacées par le numéro de pièce extrait de l'URL
   ft-datenbank. Vérification : 0 glyphe manquant, 0 erreur, URL/images/tableaux
   identiques à la source.
+- `2019-4` : 9 articles, 18 documents, **100 % Ollama**. La traduction a aussi
+  tourné directement sur m66. L'article `02` (17 tableaux de pièces) a échoué en
+  mode document : la prose a été traduite avec les tableaux remplacés par des
+  jetons, puis les tableaux ont été fusionnés (lignes de continuation) et
+  traduits par un glossaire technique. Nettoyage de liens hallucinés dans `06`.
+  Vérification : 0 glyphe manquant, 0 erreur, images/URL conservées.
 - **Prototype B1** (texte au contour d'une illustration) implémenté :
   détection dans `split_ftpedia.py`, directive `ftpedia-flow`, environnement
   `ftpediaflow` dans la classe. Validé sur `2024-3/02` (page 6), en allemand
