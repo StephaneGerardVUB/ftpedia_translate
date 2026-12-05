@@ -161,7 +161,7 @@ Voir `docs/split_ftpedia.md` pour le format de la directive et
   ramenés à `F`, `m`, `s`, `n`, `\pi`, `1`, `2`, `3`, `-`. De nombreux
   glyphes syriaques/tamouls sont assimilés à des lettres (`p`, `r`, `x`, `y`,
   `a`, `v`, `φ`, etc.) selon le contexte d'extraction. Les flèches `⇓`/`⇑`
-  deviennent `\Downarrow`/`\Uparrow`. La puce Symbol `U+F0B7`
+  deviennent `\Downarrow`/`\Uparrow` ; l'exposant `ᵉ` devient `e`. La puce Symbol `U+F0B7`
   devient `•`. Un clin d'œil extrait du PDF sous forme de jamo coréens
   (`뇤 눈 눉…`) est rendu par `;-)`.
 - La police mathématique reste celle de TeX (Computer Modern) pour l'instant.

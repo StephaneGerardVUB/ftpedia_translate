@@ -90,7 +90,8 @@ MATH_SYMBOLS = {
     "௓": "Z", "ௗ": "d", "௘": "e", "௙": "f", "௜": "i", "௡": "n",
     "௦": "s", "ܽ": "a", "ݎ": "r", "ݒ": "v", "ݔ": "x", "ݕ": "y",
     "߮": r"\varphi ", "࢞": "n", "૙": "", "଴": "0", "మ": "2",
-    "ට": r"\sqrt ", "ܣ": "A", "ܸ": "V",
+    "ට": r"\sqrt ", "ܣ": "A", "ܸ": "V", "௅": "L", "ܮ": "L",
+    "ܫ": "I",
 }
 
 MATH_TEXT_GROUP_RE = re.compile(r"\\(?:text|mathrm|operatorname|mbox|textrm)\s*\{")
@@ -179,7 +180,7 @@ TEXT_MATH = {
     "௜": "$i$", "௡": "$n$", "௦": "$s$", "ܽ": "$a$", "ݎ": "$r$",
     "ݒ": "$v$", "ݔ": "$x$", "ݕ": "$y$", "߮": r"$\varphi$", "࢞": "$n$",
     "૙": "", "଴": "0", "మ": "2", "ට": r"$\sqrt{\ }$", "ܣ": "$A$",
-    "ܸ": "$V$",
+    "ܸ": "$V$", "௅": "$L$", "ܮ": "$L$", "ܫ": "$I$",
     "∀": r"$\forall$", "∃": r"$\exists$", "∪": r"$\cup$", "∩": r"$\cap$",
     "\uf057": r"$\Omega$", "\uf0e0": r"$\rightarrow$", "≙": r"$\stackrel{\wedge}{=}$",
     "∗": r"$\ast$", "∧": r"$\wedge$", "∨": r"$\vee$",
@@ -230,6 +231,7 @@ TEXT_REPLACEMENTS = {
     "\uf04a": ":-)",  # Wingdings smiley, no glyph in Times New Roman
     "\uf0b7": "• ",   # Symbol bullet, no glyph in Times New Roman
     "\uf8e5": "",     # stray private-use arrow from the PDF extractor
+    "ᵉ": "e",         # superscript e (10ᵉ éd.)
 }
 
 # A wink emoji is extracted from the PDF as a run of Korean jamo code points.
