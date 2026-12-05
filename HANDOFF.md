@@ -142,8 +142,9 @@ python3 md2latex.py --magazine ftpedia-2025-2 --limit 3 --no-fr
 
 ## État actuel
 
-- 45 numéros extraits (PDF par article, `.md`, `.fr.md`, images) :
-  2015-3 (14), 2015-4 (10), 2016-1 (16), 2016-2 (19), 2016-3 (13), 2016-4 (14),
+- 46 numéros extraits (PDF par article, `.md`, `.fr.md`, images) :
+  2015-2 (10), 2015-3 (14), 2015-4 (10), 2016-1 (16), 2016-2 (19), 2016-3 (13),
+  2016-4 (14),
   2017-1 (20), 2017-2 (13), 2017-3 (10), 2017-4 (7), 2018-1 (21), 2018-2 (8),
   2018-3 (9), 2018-4 (12), 2019-1 (17), 2019-2 (10), 2019-3 (7), 2019-4 (9),
   2020-1 (13), 2020-2 (14), 2020-3 (12), 2020-4 (17), 2021-1 (22), 2021-2 (18),
@@ -151,8 +152,8 @@ python3 md2latex.py --magazine ftpedia-2025-2 --limit 3 --no-fr
   2023-1 (16), 2023-2 (17), 2023-3 (13), 2023-4 (10), 2024-1 (13), 2024-2 (13),
   2024-3 (9), 2024-4 (12), 2025-1 (9), 2025-2 (9), 2025-3 (6), 2025-4 (18),
   2026-1 (11), 2026-2 (10), 2026-3 (6).
-- **Conversion LaTeX/PDF complète** : les 45 numéros sont convertis en
-  `.tex` + PDF (DE + FR), soit **1160 documents** (580 articles × 2 langues),
+- **Conversion LaTeX/PDF complète** : les 46 numéros sont convertis en
+  `.tex` + PDF (DE + FR), soit **1180 documents** (590 articles × 2 langues),
   tous présents dans `output/<numéro>/articles/`.
 - Vérification finale des 7 numéros 2025-1 → 2026-3 (138 documents) :
   **0 glyphe manquant, 0 erreur LaTeX**. Corrections apportées au passage :
@@ -181,6 +182,10 @@ python3 md2latex.py --magazine ftpedia-2025-2 --limit 3 --no-fr
   `08` ; elles ont été remplacées par le numéro de pièce extrait de l'URL
   ft-datenbank. Vérification : 0 glyphe manquant, 0 erreur, URL/images/tableaux
   identiques à la source.
+- `2015-2` : 10 articles, 20 documents, **100 % Ollama**. `9` avec Mistral,
+  `1` avec **qwen3.8:27b** (`08`). Formules du convoyeur vibrant (`04`) et
+  tableau de 21 mesures du capteur de pression (`08`) reconstruits avant
+  traduction. Vérification : 0 glyphe manquant, 0 erreur.
 - `2015-3` : 14 articles, 28 documents, **100 % Ollama**, tous traduits avec
   Mistral. Formules de `05` (équation de continuité) et `07` (planimètre :
   Strahlensatz, rayons, surfaces, intégration) reconstruites manuellement en
