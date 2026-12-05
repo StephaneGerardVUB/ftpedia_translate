@@ -142,9 +142,9 @@ python3 md2latex.py --magazine ftpedia-2025-2 --limit 3 --no-fr
 
 ## État actuel
 
-- 47 numéros extraits (PDF par article, `.md`, `.fr.md`, images) :
-  2015-1 (15), 2015-2 (10), 2015-3 (14), 2015-4 (10), 2016-1 (16), 2016-2 (19),
-  2016-3 (13), 2016-4 (14),
+- 48 numéros extraits (PDF par article, `.md`, `.fr.md`, images) :
+  2014-4 (12), 2015-1 (15), 2015-2 (10), 2015-3 (14), 2015-4 (10), 2016-1 (16),
+  2016-2 (19), 2016-3 (13), 2016-4 (14),
   2017-1 (20), 2017-2 (13), 2017-3 (10), 2017-4 (7), 2018-1 (21), 2018-2 (8),
   2018-3 (9), 2018-4 (12), 2019-1 (17), 2019-2 (10), 2019-3 (7), 2019-4 (9),
   2020-1 (13), 2020-2 (14), 2020-3 (12), 2020-4 (17), 2021-1 (22), 2021-2 (18),
@@ -152,8 +152,8 @@ python3 md2latex.py --magazine ftpedia-2025-2 --limit 3 --no-fr
   2023-1 (16), 2023-2 (17), 2023-3 (13), 2023-4 (10), 2024-1 (13), 2024-2 (13),
   2024-3 (9), 2024-4 (12), 2025-1 (9), 2025-2 (9), 2025-3 (6), 2025-4 (18),
   2026-1 (11), 2026-2 (10), 2026-3 (6).
-- **Conversion LaTeX/PDF complète** : les 47 numéros sont convertis en
-  `.tex` + PDF (DE + FR), soit **1210 documents** (605 articles × 2 langues),
+- **Conversion LaTeX/PDF complète** : les 48 numéros sont convertis en
+  `.tex` + PDF (DE + FR), soit **1234 documents** (617 articles × 2 langues),
   tous présents dans `output/<numéro>/articles/`.
 - Vérification finale des 7 numéros 2025-1 → 2026-3 (138 documents) :
   **0 glyphe manquant, 0 erreur LaTeX**. Corrections apportées au passage :
@@ -182,6 +182,11 @@ python3 md2latex.py --magazine ftpedia-2025-2 --limit 3 --no-fr
   `08` ; elles ont été remplacées par le numéro de pièce extrait de l'URL
   ft-datenbank. Vérification : 0 glyphe manquant, 0 erreur, URL/images/tableaux
   identiques à la source.
+- `2014-4` : 12 articles, 24 documents, **100 % Ollama**. `8` avec Mistral,
+  `4` avec **qwen3.8:27b** (`03`, `09`, `11`, `12`). Formules reconstruites
+  avant traduction : `05` (Willis), `06` (horlogerie, loi d'Ohm), `11`
+  (géométrie de la Pixy). Notes de bas de page de `11` réparées. Vérification :
+  0 glyphe manquant, 0 erreur.
 - `2015-1` : 15 articles, 30 documents, **100 % Ollama**, tous traduits avec
   Mistral. Formules reconstruites avant traduction : `04` (Consul : géométrie,
   cosinus, condition de linéarité), `05` (Willis), `06` (intérêts composés,
