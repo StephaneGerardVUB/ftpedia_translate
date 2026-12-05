@@ -85,6 +85,12 @@ MATH_SYMBOLS = {
     "⌀": r"\varnothing ", "‖": r"\parallel ", "ℎ": r"h ",
     "⋯": r"\cdots ", "ܨ": "F", "݉": "m", "ݏ": "s", "݊": "n",
     "ߨ": r"\pi ", "ଵ": "1", "ଶ": "2", "ଷ": "3", "ି": "-",
+    "௪": "w", "ܤ": "B", "ܦ": "D", "݀": "d", "ௌ": "S", "௔": "a",
+    "௞": "k", "௟": "l", "൰": "", "": "", "݌": "p", "ா": "E",
+    "௓": "Z", "ௗ": "d", "௘": "e", "௙": "f", "௜": "i", "௡": "n",
+    "௦": "s", "ܽ": "a", "ݎ": "r", "ݒ": "v", "ݔ": "x", "ݕ": "y",
+    "߮": r"\varphi ", "࢞": "n", "૙": "", "଴": "0", "మ": "2",
+    "ට": r"\sqrt ", "ܣ": "A", "ܸ": "V",
 }
 
 MATH_TEXT_GROUP_RE = re.compile(r"\\(?:text|mathrm|operatorname|mbox|textrm)\s*\{")
@@ -167,6 +173,13 @@ TEXT_MATH = {
     "≠": r"$\neq$", "≈": r"$\approx$", "∞": r"$\infty$", "∑": r"$\sum$",
     "√": r"$\surd$", "∂": r"$\partial$", "→": r"$\to$", "⇒": r"$\Rightarrow$",
     "⇓": r"$\Downarrow$", "⇑": r"$\Uparrow$",
+    "௪": "$w$", "ܤ": "$B$", "ܦ": "$D$", "݀": "$d$", "ௌ": "$S$",
+    "௔": "$a$", "௞": "$k$", "௟": "$l$", "൰": "", "": "", "݌": "$p$",
+    "ா": "$E$", "௓": "$Z$", "ௗ": "$d$", "௘": "$e$", "௙": "$f$",
+    "௜": "$i$", "௡": "$n$", "௦": "$s$", "ܽ": "$a$", "ݎ": "$r$",
+    "ݒ": "$v$", "ݔ": "$x$", "ݕ": "$y$", "߮": r"$\varphi$", "࢞": "$n$",
+    "૙": "", "଴": "0", "మ": "2", "ට": r"$\sqrt{\ }$", "ܣ": "$A$",
+    "ܸ": "$V$",
     "∀": r"$\forall$", "∃": r"$\exists$", "∪": r"$\cup$", "∩": r"$\cap$",
     "\uf057": r"$\Omega$", "\uf0e0": r"$\rightarrow$", "≙": r"$\stackrel{\wedge}{=}$",
     "∗": r"$\ast$", "∧": r"$\wedge$", "∨": r"$\vee$",
@@ -216,6 +229,7 @@ TEXT_REPLACEMENTS = {
     "₰": "Pf.",      # German penny sign, absent from the font
     "\uf04a": ":-)",  # Wingdings smiley, no glyph in Times New Roman
     "\uf0b7": "• ",   # Symbol bullet, no glyph in Times New Roman
+    "\uf8e5": "",     # stray private-use arrow from the PDF extractor
 }
 
 # A wink emoji is extracted from the PDF as a run of Korean jamo code points.
