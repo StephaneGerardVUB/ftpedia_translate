@@ -142,15 +142,15 @@ python3 md2latex.py --magazine ftpedia-2025-2 --limit 3 --no-fr
 
 ## État actuel
 
-- 34 numéros extraits (PDF par article, `.md`, `.fr.md`, images) :
-  2018-2 (8), 2018-3 (9), 2018-4 (12), 2019-1 (17), 2019-2 (10), 2019-3 (7),
-  2019-4 (9), 2020-1 (13), 2020-2 (14), 2020-3 (12), 2020-4 (17), 2021-1 (22),
-  2021-2 (18), 2021-3 (11), 2021-4 (13), 2022-1 (17), 2022-2 (16), 2022-3 (14),
-  2022-4 (12), 2023-1 (16), 2023-2 (17), 2023-3 (13), 2023-4 (10), 2024-1 (13),
-  2024-2 (13), 2024-3 (9), 2024-4 (12), 2025-1 (9), 2025-2 (9), 2025-3 (6),
-  2025-4 (18), 2026-1 (11), 2026-2 (10), 2026-3 (6).
-- **Conversion LaTeX/PDF complète** : les 34 numéros sont convertis en
-  `.tex` + PDF (DE + FR), soit **846 documents** (423 articles × 2 langues),
+- 35 numéros extraits (PDF par article, `.md`, `.fr.md`, images) :
+  2018-1 (21), 2018-2 (8), 2018-3 (9), 2018-4 (12), 2019-1 (17), 2019-2 (10),
+  2019-3 (7), 2019-4 (9), 2020-1 (13), 2020-2 (14), 2020-3 (12), 2020-4 (17),
+  2021-1 (22), 2021-2 (18), 2021-3 (11), 2021-4 (13), 2022-1 (17), 2022-2 (16),
+  2022-3 (14), 2022-4 (12), 2023-1 (16), 2023-2 (17), 2023-3 (13), 2023-4 (10),
+  2024-1 (13), 2024-2 (13), 2024-3 (9), 2024-4 (12), 2025-1 (9), 2025-2 (9),
+  2025-3 (6), 2025-4 (18), 2026-1 (11), 2026-2 (10), 2026-3 (6).
+- **Conversion LaTeX/PDF complète** : les 35 numéros sont convertis en
+  `.tex` + PDF (DE + FR), soit **888 documents** (444 articles × 2 langues),
   tous présents dans `output/<numéro>/articles/`.
 - Vérification finale des 7 numéros 2025-1 → 2026-3 (138 documents) :
   **0 glyphe manquant, 0 erreur LaTeX**. Corrections apportées au passage :
@@ -178,6 +178,11 @@ python3 md2latex.py --magazine ftpedia-2025-2 --limit 3 --no-fr
   `.fr.md` ont été rapatriés. Mistral a halluciné 6 ancres de liens dans `04` et
   `08` ; elles ont été remplacées par le numéro de pièce extrait de l'URL
   ft-datenbank. Vérification : 0 glyphe manquant, 0 erreur, URL/images/tableaux
+  identiques à la source.
+- `2018-1` : 21 articles, 42 documents, **100 % Ollama**. `16` articles avec
+  Mistral, `5` avec **qwen3.8:27b** (`02`, `09`, `13`, `15`, `21`). Formules
+  `03` (module × nombre de dents) et `11` (nombre maximal de LEDs)
+  reconstruites. Vérification : 0 glyphe manquant, 0 erreur, URL/images/tableaux
   identiques à la source.
 - `2018-2` : 8 articles, 16 documents, **100 % Ollama**. `04` traduit avec
   **qwen3.8:27b** après échec de Mistral. Formules reconstruites : `F_w`
