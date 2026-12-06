@@ -142,10 +142,10 @@ python3 md2latex.py --magazine ftpedia-2025-2 --limit 3 --no-fr
 
 ## État actuel
 
-- 62 numéros extraits (PDF par article, `.md`, `.fr.md`, images) :
-  2011-2 (6), 2011-3 (5), 2011-4 (7), 2012-1 (3), 2012-2 (6), 2012-3 (7),
-  2012-4 (7), 2013-1 (6), 2013-2 (8), 2013-3 (8), 2013-4 (6), 2014-1 (10),
-  2014-2 (14), 2014-3 (15), 2014-4 (12),
+- 63 numéros extraits (PDF par article, `.md`, `.fr.md`, images) :
+  2011-1 (6), 2011-2 (6), 2011-3 (5), 2011-4 (7), 2012-1 (3), 2012-2 (6),
+  2012-3 (7), 2012-4 (7), 2013-1 (6), 2013-2 (8), 2013-3 (8), 2013-4 (6),
+  2014-1 (10), 2014-2 (14), 2014-3 (15), 2014-4 (12),
   2015-1 (15), 2015-2 (10), 2015-3 (14), 2015-4 (10), 2016-1 (16), 2016-2 (19),
   2016-3 (13), 2016-4 (14),
   2017-1 (20), 2017-2 (13), 2017-3 (10), 2017-4 (7), 2018-1 (21), 2018-2 (8),
@@ -155,9 +155,11 @@ python3 md2latex.py --magazine ftpedia-2025-2 --limit 3 --no-fr
   2023-1 (16), 2023-2 (17), 2023-3 (13), 2023-4 (10), 2024-1 (13), 2024-2 (13),
   2024-3 (9), 2024-4 (12), 2025-1 (9), 2025-2 (9), 2025-3 (6), 2025-4 (18),
   2026-1 (11), 2026-2 (10), 2026-3 (6).
-- **Conversion LaTeX/PDF complète** : les 62 numéros sont convertis en
-  `.tex` + PDF (DE + FR), soit **1450 documents** (725 articles × 2 langues),
+- **Conversion LaTeX/PDF complète** : les 63 numéros sont convertis en
+  `.tex` + PDF (DE + FR), soit **1462 documents** (731 articles × 2 langues),
   tous présents dans `output/<numéro>/articles/`.
+- **Corpus complet** : toutes les parutions disponibles de **2011-1 à 2026-3**
+  sont extraites, traduites en français et converties en PDF.
 - Vérification finale des 7 numéros 2025-1 → 2026-3 (138 documents) :
   **0 glyphe manquant, 0 erreur LaTeX**. Corrections apportées au passage :
   formules `l1…l4` du robot à câbles (2025-1/03), factorisation et récurrence
@@ -185,6 +187,9 @@ python3 md2latex.py --magazine ftpedia-2025-2 --limit 3 --no-fr
   `08` ; elles ont été remplacées par le numéro de pièce extrait de l'URL
   ft-datenbank. Vérification : 0 glyphe manquant, 0 erreur, URL/images/tableaux
   identiques à la source.
+- `2011-1` : 6 articles, 12 documents, **100 % Ollama**. `5` avec Mistral,
+  `1` avec **qwen3.8:27b** (`05`). Listes `x …` converties, table des données
+  du modèle `05` reconstruite. Vérification : 0 glyphe manquant, 0 erreur.
 - `2011-2` : 6 articles, 12 documents, **100 % Ollama**. `5` avec Mistral,
   `1` avec **qwen3.8:27b** (`06`). Listes `x …` converties, tables LED de
   `03` reconstruites (E24), table des rayons de `06` remise en forme, parasite
