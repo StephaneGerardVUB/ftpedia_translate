@@ -142,10 +142,10 @@ python3 md2latex.py --magazine ftpedia-2025-2 --limit 3 --no-fr
 
 ## État actuel
 
-- 52 numéros extraits (PDF par article, `.md`, `.fr.md`, images) :
-  2013-4 (6), 2014-1 (10), 2014-2 (14), 2014-3 (15), 2014-4 (12), 2015-1 (15),
-  2015-2 (10), 2015-3 (14), 2015-4 (10), 2016-1 (16), 2016-2 (19), 2016-3 (13),
-  2016-4 (14),
+- 53 numéros extraits (PDF par article, `.md`, `.fr.md`, images) :
+  2013-3 (8), 2013-4 (6), 2014-1 (10), 2014-2 (14), 2014-3 (15), 2014-4 (12),
+  2015-1 (15), 2015-2 (10), 2015-3 (14), 2015-4 (10), 2016-1 (16), 2016-2 (19),
+  2016-3 (13), 2016-4 (14),
   2017-1 (20), 2017-2 (13), 2017-3 (10), 2017-4 (7), 2018-1 (21), 2018-2 (8),
   2018-3 (9), 2018-4 (12), 2019-1 (17), 2019-2 (10), 2019-3 (7), 2019-4 (9),
   2020-1 (13), 2020-2 (14), 2020-3 (12), 2020-4 (17), 2021-1 (22), 2021-2 (18),
@@ -153,8 +153,8 @@ python3 md2latex.py --magazine ftpedia-2025-2 --limit 3 --no-fr
   2023-1 (16), 2023-2 (17), 2023-3 (13), 2023-4 (10), 2024-1 (13), 2024-2 (13),
   2024-3 (9), 2024-4 (12), 2025-1 (9), 2025-2 (9), 2025-3 (6), 2025-4 (18),
   2026-1 (11), 2026-2 (10), 2026-3 (6).
-- **Conversion LaTeX/PDF complète** : les 52 numéros sont convertis en
-  `.tex` + PDF (DE + FR), soit **1324 documents** (662 articles × 2 langues),
+- **Conversion LaTeX/PDF complète** : les 53 numéros sont convertis en
+  `.tex` + PDF (DE + FR), soit **1340 documents** (670 articles × 2 langues),
   tous présents dans `output/<numéro>/articles/`.
 - Vérification finale des 7 numéros 2025-1 → 2026-3 (138 documents) :
   **0 glyphe manquant, 0 erreur LaTeX**. Corrections apportées au passage :
@@ -183,6 +183,11 @@ python3 md2latex.py --magazine ftpedia-2025-2 --limit 3 --no-fr
   `08` ; elles ont été remplacées par le numéro de pièce extrait de l'URL
   ft-datenbank. Vérification : 0 glyphe manquant, 0 erreur, URL/images/tableaux
   identiques à la source.
+- `2013-3` : 8 articles, 16 documents, **100 % Ollama**. `7` avec Mistral,
+  `1` avec **qwen3.8:27b** (`04`). L'article `02` *Kenndaten der ft-Motoren*,
+  très endommagé par l'extraction, a été entièrement reconstruit : 50 équations
+  (`\tag{1}` à `\tag{50}`), 12 tableaux et tous les calculs d'exemple.
+  Vérification : 0 glyphe manquant, 0 erreur.
 - `2013-4` : 6 articles, 12 documents, **100 % Ollama**. `5` avec Mistral,
   `1` avec **qwen3.8:27b** (`04`). Tables de registres du SRF08 recollées
   (tableaux 3, 4 et 5) et lignes de continuation fusionnées. Vérification :
