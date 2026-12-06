@@ -142,9 +142,10 @@ python3 md2latex.py --magazine ftpedia-2025-2 --limit 3 --no-fr
 
 ## État actuel
 
-- 59 numéros extraits (PDF par article, `.md`, `.fr.md`, images) :
-  2012-1 (3), 2012-2 (6), 2012-3 (7), 2012-4 (7), 2013-1 (6), 2013-2 (8),
-  2013-3 (8), 2013-4 (6), 2014-1 (10), 2014-2 (14), 2014-3 (15), 2014-4 (12),
+- 60 numéros extraits (PDF par article, `.md`, `.fr.md`, images) :
+  2011-4 (7), 2012-1 (3), 2012-2 (6), 2012-3 (7), 2012-4 (7), 2013-1 (6),
+  2013-2 (8), 2013-3 (8), 2013-4 (6), 2014-1 (10), 2014-2 (14), 2014-3 (15),
+  2014-4 (12),
   2015-1 (15), 2015-2 (10), 2015-3 (14), 2015-4 (10), 2016-1 (16), 2016-2 (19),
   2016-3 (13), 2016-4 (14),
   2017-1 (20), 2017-2 (13), 2017-3 (10), 2017-4 (7), 2018-1 (21), 2018-2 (8),
@@ -154,8 +155,8 @@ python3 md2latex.py --magazine ftpedia-2025-2 --limit 3 --no-fr
   2023-1 (16), 2023-2 (17), 2023-3 (13), 2023-4 (10), 2024-1 (13), 2024-2 (13),
   2024-3 (9), 2024-4 (12), 2025-1 (9), 2025-2 (9), 2025-3 (6), 2025-4 (18),
   2026-1 (11), 2026-2 (10), 2026-3 (6).
-- **Conversion LaTeX/PDF complète** : les 59 numéros sont convertis en
-  `.tex` + PDF (DE + FR), soit **1414 documents** (707 articles × 2 langues),
+- **Conversion LaTeX/PDF complète** : les 60 numéros sont convertis en
+  `.tex` + PDF (DE + FR), soit **1428 documents** (714 articles × 2 langues),
   tous présents dans `output/<numéro>/articles/`.
 - Vérification finale des 7 numéros 2025-1 → 2026-3 (138 documents) :
   **0 glyphe manquant, 0 erreur LaTeX**. Corrections apportées au passage :
@@ -184,6 +185,10 @@ python3 md2latex.py --magazine ftpedia-2025-2 --limit 3 --no-fr
   `08` ; elles ont été remplacées par le numéro de pièce extrait de l'URL
   ft-datenbank. Vérification : 0 glyphe manquant, 0 erreur, URL/images/tableaux
   identiques à la source.
+- `2011-4` : 7 articles, 14 documents, **100 % Ollama**. `4` avec Mistral,
+  `3` avec **qwen3.8:27b** (`05`, `06`, `07`). Titres réels restaurés, listes
+  `x …` converties, phrase « 1. Januar » recollée, notes de `05` réparées.
+  Vérification : 0 glyphe manquant, 0 erreur.
 - `2012-1` : 3 articles, 6 documents, **100 % Ollama**, tous traduits avec
   Mistral. Titres réels restaurés, listes `x …` converties, symboles
   mathématiques de `02` (`φ`, `π`, `·`, `α`, `≈`) nettoyés. Vérification :
