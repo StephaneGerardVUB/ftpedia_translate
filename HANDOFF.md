@@ -160,6 +160,10 @@ python3 md2latex.py --magazine ftpedia-2025-2 --limit 3 --no-fr
   tous présents dans `output/<numéro>/articles/`.
 - **Corpus complet** : toutes les parutions disponibles de **2011-1 à 2026-3**
   sont extraites, traduites en français et converties en PDF.
+- **Corrections manuelles** : les `.fr.tex` corrigés à la main sont protégés
+  par un fichier `<article>.fr.tex.manual` et versionnés, avec leurs images
+  référencées, dans le dépôt séparé `~/git/ftpedia-fr` (Git LFS pour les
+  images). Script d'ajout : `sync_article.py`.
 - Vérification finale des 7 numéros 2025-1 → 2026-3 (138 documents) :
   **0 glyphe manquant, 0 erreur LaTeX**. Corrections apportées au passage :
   formules `l1…l4` du robot à câbles (2025-1/03), factorisation et récurrence

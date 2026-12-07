@@ -45,6 +45,21 @@ Pour chaque document source, à côté du `.md` :
 En cas de succès, les fichiers auxiliaires (`.aux`, `.log`, `.out`) sont
 supprimés.
 
+## Fichiers corrigés manuellement
+
+Un fichier `<nom>.fr.tex.manual` (vide) à côté d'un `.fr.tex` indique que ce
+fichier est corrigé à la main. Dans ce cas, `md2latex.py` **ne régénère plus**
+le `.fr.tex` depuis le `.fr.md` ; il se contente de recompiler le fichier
+existant (sauf avec `--no-compile`).
+
+```bash
+# Ne réécrit pas le .fr.tex marqué, mais recompile son PDF
+python3 md2latex.py --md output/ftpedia-2011-1/articles/01_*/*.fr.md
+```
+
+Le marqueur est créé par `sync_article.py` lors de l'ajout de l'article au
+dépôt des sources françaises.
+
 ## Correspondances Markdown → LaTeX
 
 | Markdown | LaTeX |

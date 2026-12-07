@@ -678,12 +678,22 @@ def compile_pdf(tex_path: str) -> tuple[bool, str]:
 def convert_one(md_path: str, out_root: str, dpi: int, issue: str | None,
                 compile_it: bool) -> bool:
     md_path = os.path.abspath(md_path)
-    converter = Converter(md_path, out_root, dpi, issue)
-    latex = converter.convert()
     tex_path = md_path[:-3] + ".tex"
-    with open(tex_path, "w", encoding="utf-8") as handle:
-        handle.write(latex)
-    print(f"  LaTeX : {tex_path}")
+    manual_marker = tex_path + ".manual"
+
+    if os.path.exists(manual_marker):
+        print(f"  SKIP (corrections manuelles) : {tex_path}")
+        if not os.path.exists(tex_path):
+            print(f"  ERREUR : fichier manuel absent : {tex_path}",
+                  file=sys.stderr)
+            return False
+    else:
+        converter = Converter(md_path, out_root, dpi, issue)
+        latex = converter.convert()
+        with open(tex_path, "w", encoding="utf-8") as handle:
+            handle.write(latex)
+        print(f"  LaTeX : {tex_path}")
+
     if compile_it:
         ok, output = compile_pdf(tex_path)
         if ok:
